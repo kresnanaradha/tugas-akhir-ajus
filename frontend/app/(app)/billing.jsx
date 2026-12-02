@@ -113,8 +113,10 @@ export default function BillingScreen() {
 
   // hanya langganan "active" yang dihitung sebagai paket itu: "pending" berarti checkout dimulai tapi webhook
   // belum mengonfirmasinya
-  const currentPlan = subscription?.status === "active" ? subscription.plan : "free";
+  // paket Team yang diwarisi dari team berlaku walau baris langganan milik user sendiri masih "pending" (checkout
+  // sendiri yang belum dibayar): backend sudah menghitungnya di subscription.plan, jadi jangan ditimpa jadi Free
   const inherited = !!subscription?.inherited_from_team;
+  const currentPlan = inherited ? subscription.plan : subscription?.status === "active" ? subscription.plan : "free";
   const statusNote = subscription ? STATUS_LABEL[subscription.status] : null;
   // Tagihan sudah berhenti (plan berulang Xendit dinonaktifkan begitu
   // dijadwalkan) - ini murni "kamu tetap punya akses sampai...".

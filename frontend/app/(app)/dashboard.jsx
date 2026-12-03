@@ -106,7 +106,7 @@ export default function DashboardScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
         <View style={styles.headerRow}>
-          <View>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.dateLabel}>{todayLabel.toUpperCase()}</Text>
             <Text style={styles.greeting}>Selamat {greetingWord()}, {(user?.name || "").split(" ")[0]}.</Text>
           </View>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" },
+  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: spacing.md },
   dateLabel: { ...type.eyebrow, color: colors.inkFaint },
   greeting: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 2 },
   headerActions: { flexDirection: "row", gap: spacing.sm },
@@ -232,12 +232,13 @@ const styles = StyleSheet.create({
   },
   primaryButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
-  statGrid: { flexDirection: "row", gap: spacing.md },
+  statGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
 
-  mainGrid: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  mainGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
 
   meetingsPanel: {
     flex: 2.4,
+    minWidth: 280,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
   meetingsState: { padding: spacing.xl, alignItems: "center" },
   meetingsStateText: { ...type.body, color: colors.inkFaint },
 
-  sideCol: { flex: 1, gap: spacing.md },
+  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sidePanel: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,

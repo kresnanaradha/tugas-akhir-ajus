@@ -7,7 +7,7 @@ export const styles = StyleSheet.create({
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
+  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   title: { ...type.h1, fontSize: 24, color: colors.ink },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2 },
   primaryButton: {
@@ -29,7 +29,7 @@ export const styles = StyleSheet.create({
   colLabel: { ...type.eyebrow, color: colors.inkFaint },
 
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  col: { flex: 1, minWidth: 320, gap: spacing.md },
+  col: { flex: 1, minWidth: 280, gap: spacing.md },
 
   headCard: {
     backgroundColor: colors.surface,

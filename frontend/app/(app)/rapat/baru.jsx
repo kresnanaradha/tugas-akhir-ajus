@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
 
   card: {
     flex: 1.3,
-    minWidth: 380,
+    minWidth: 280,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { ...type.h2, color: colors.ink, marginBottom: spacing.lg },
 
-  sideCol: { flex: 1, minWidth: 300, gap: spacing.md },
+  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sideCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,

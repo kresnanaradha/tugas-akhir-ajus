@@ -196,8 +196,8 @@ const styles = StyleSheet.create({
 
   // stretch: kolom kiri dan kanan sama tinggi supaya dasar kartunya sejajar
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
-  mainCol: { flex: 1.3, minWidth: 380, gap: spacing.sm },
-  sideCol: { flex: 1, minWidth: 300, gap: spacing.md },
+  mainCol: { flex: 1.3, minWidth: 280, gap: spacing.sm },
+  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sideCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,

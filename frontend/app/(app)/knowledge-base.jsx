@@ -298,8 +298,8 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md, width: "100%" },
 
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
-  mainCol: { flex: 1.6, minWidth: 420, gap: spacing.md },
-  sideCol: { flex: 1, minWidth: 300, gap: spacing.md },
+  mainCol: { flex: 1.6, minWidth: 280, gap: spacing.md },
+  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sideCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,

@@ -311,8 +311,8 @@ const styles = StyleSheet.create({
   newButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
-  listCol: { flex: 1.15, minWidth: 420, gap: spacing.sm },
-  previewCol: { flex: 1, minWidth: 340 },
+  listCol: { flex: 1.15, minWidth: 280, gap: spacing.sm },
+  previewCol: { flex: 1, minWidth: 280 },
 
   searchBox: {
     flexDirection: "row",

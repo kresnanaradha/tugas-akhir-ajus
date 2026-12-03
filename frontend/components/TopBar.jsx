@@ -11,7 +11,8 @@ import { StatusPill } from "./StatusPill";
 
 const DAY_MS = 86400000;
 
-export function TopBar() {
+// onMenu hanya diberikan di layar sempit (ponsel): menampilkan tombol menu yang membuka menu samping, dan nama pengguna disembunyikan
+export function TopBar({ onMenu }) {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [recent, setRecent] = useState(null); // null = belum dimuat
@@ -49,22 +50,27 @@ export function TopBar() {
 
   return (
     <View style={styles.bar}>
-      {isAdmin ? (
-        <View />
-      ) : (
-        <View style={styles.search}>
-          <Feather name="search" size={15} color={colors.inkFaint} />
-          <TextInput
-            placeholder="Cari rapat, transkrip..."
-            placeholderTextColor={colors.inkFaint}
-            style={styles.searchInput}
-            value={search}
-            onChangeText={setSearch}
-            onSubmitEditing={runSearch}
-            returnKeyType="search"
-          />
-        </View>
-      )}
+      <View style={styles.left}>
+        {onMenu && (
+          <Pressable onPress={onMenu} hitSlop={8} accessibilityLabel="Buka menu">
+            <Feather name="menu" size={22} color={colors.ink} />
+          </Pressable>
+        )}
+        {!isAdmin && (
+          <View style={styles.search}>
+            <Feather name="search" size={15} color={colors.inkFaint} />
+            <TextInput
+              placeholder="Cari rapat, transkrip..."
+              placeholderTextColor={colors.inkFaint}
+              style={styles.searchInput}
+              value={search}
+              onChangeText={setSearch}
+              onSubmitEditing={runSearch}
+              returnKeyType="search"
+            />
+          </View>
+        )}
+      </View>
 
       <View style={styles.right}>
         {openMenu && <Pressable style={styles.overlay} onPress={() => setOpenMenu(null)} />}
@@ -105,10 +111,12 @@ export function TopBar() {
           <View style={styles.avatar}>
             <Text style={styles.avatarLabel}>{initialsOf(user?.name)}</Text>
           </View>
-          <View>
-            <Text style={styles.userName}>{user?.name}</Text>
-            <Text style={styles.userRole}>{user?.role === "super_admin" ? "Super Admin" : "User"}</Text>
-          </View>
+          {!onMenu && (
+            <View>
+              <Text style={styles.userName}>{user?.name}</Text>
+              <Text style={styles.userRole}>{user?.role === "super_admin" ? "Super Admin" : "User"}</Text>
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -129,6 +137,7 @@ const styles = StyleSheet.create({
     position: "relative",
     zIndex: 30,
   },
+  left: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md },
   search: {
     flexDirection: "row",
     alignItems: "center",
@@ -137,7 +146,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     height: 38,
-    width: 320,
+    flex: 1,
+    maxWidth: 320,
   },
   searchInput: { ...type.body, color: colors.ink, flex: 1, outlineStyle: "none" },
   right: { flexDirection: "row", alignItems: "center", gap: spacing.lg },

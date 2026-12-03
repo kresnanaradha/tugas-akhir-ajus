@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  badgeRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
   platformBadge: {
     flexDirection: "row",
     alignItems: "center",

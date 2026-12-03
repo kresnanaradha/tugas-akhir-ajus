@@ -93,7 +93,7 @@ export default function LaporanScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
         <View style={styles.headerRow}>
-          <View>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.eyebrow}>LAPORAN</Text>
             <Text style={styles.title}>Aktivitas Rapat Anda</Text>
             <Text style={styles.description}>Ringkasan rapat, durasi, dan platform yang Anda pakai.</Text>
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
+  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   eyebrow: { ...type.eyebrow, color: colors.inkFaint },
   title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 60 * 8 },
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
 
   // stretch + kartu terakhir yang tumbuh: kedua kolom berakhir di garis yang sama, tidak ada celah kosong di bawah yang lebih pendek
   columns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
-  column: { flex: 1, minWidth: 380, gap: spacing.md },
+  column: { flex: 1, minWidth: 280, gap: spacing.md },
   openRow: { flexDirection: "row", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
   openTask: { ...type.small, fontSize: 13.5, color: colors.ink, lineHeight: 18 },
   openMeta: { ...type.small, color: colors.inkFaint },

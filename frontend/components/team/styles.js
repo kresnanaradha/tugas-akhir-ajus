@@ -19,8 +19,8 @@ export const styles = StyleSheet.create({
 
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   mainGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
-  mainCol: { flex: 2.4, minWidth: 420 },
-  sideCol: { flex: 1, minWidth: 300, gap: spacing.md },
+  mainCol: { flex: 2.4, minWidth: 280 },
+  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
 
   panel: {
     backgroundColor: colors.surface,

@@ -59,7 +59,7 @@ export default function AdminScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
         <View style={styles.headerRow}>
-          <View>
+          <View style={{ flexShrink: 1 }}>
             <Text style={styles.eyebrow}>SUPER ADMIN</Text>
             <Text style={styles.title}>Statistik</Text>
             <Text style={styles.description}>Statistik penggunaan, biaya, dan pendapatan seluruh sistem Notulis.</Text>
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
+  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   eyebrow: { ...type.eyebrow, color: colors.inkFaint },
   title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 60 * 8 },
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
 
   // stretch + kartu terakhir yang tumbuh: kedua kolom berakhir di garis yang sama, tidak ada celah kosong di bawah yang lebih pendek
   columns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
-  column: { flex: 1, minWidth: 380, gap: spacing.md },
+  column: { flex: 1, minWidth: 280, gap: spacing.md },
   sectionLabel: { ...type.eyebrow, color: colors.inkFaint, marginTop: spacing.md },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignContent: "stretch" },
   teamMeta: { ...type.small, color: colors.inkSoft },

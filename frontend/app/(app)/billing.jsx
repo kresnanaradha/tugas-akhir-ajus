@@ -309,9 +309,10 @@ const styles = StyleSheet.create({
   noticeBoxWarning: { backgroundColor: colors.dangerSoft },
   noticeText: { ...type.small, color: colors.inkSoft, flex: 1 },
 
-  planRow: { flexDirection: "row", gap: spacing.lg, alignItems: "stretch" },
+  planRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, alignItems: "stretch" },
   planCard: {
     flex: 1,
+    minWidth: 260,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

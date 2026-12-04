@@ -103,19 +103,20 @@ def plans_by_user() -> dict[str, str]:
     return {r["id"]: r["plan"] for r in rows}
 
 
-def start_checkout(plan: str, session_id: str, account_id: str) -> None:
+def start_checkout(plan: str, session_id: str, account_id: str, plan_id: str | None = None) -> None:
     """Catat checkout yang dimulai. Statusnya tetap 'pending' sampai webhook payment_session.completed bilang
-    user sudah menautkan metode pembayaran."""
+    user sudah menautkan metode pembayaran. `plan_id` (plan berulang Xendit) sudah ada sejak sesi dibuat."""
 
     execute(
         """
-        INSERT INTO subscriptions (id, plan, status, xendit_session_id, updated_at)
-        VALUES (%s, %s, 'pending', %s, %s)
+        INSERT INTO subscriptions (id, plan, status, xendit_session_id, xendit_plan_id, updated_at)
+        VALUES (%s, %s, 'pending', %s, %s, %s)
         ON CONFLICT (id) DO UPDATE SET
             plan = EXCLUDED.plan, status = 'pending', cancel_at_period_end = FALSE,
-            xendit_session_id = EXCLUDED.xendit_session_id, updated_at = EXCLUDED.updated_at
+            xendit_session_id = EXCLUDED.xendit_session_id, xendit_plan_id = EXCLUDED.xendit_plan_id,
+            updated_at = EXCLUDED.updated_at
         """,
-        (account_id, plan, session_id, datetime.now()),
+        (account_id, plan, session_id, plan_id, datetime.now()),
     )
 
 
@@ -125,13 +126,14 @@ def clear_pending(account_id: str) -> None:
     execute("DELETE FROM subscriptions WHERE id = %s AND status = 'pending'", (account_id,))
 
 
-def activate_subscription(session_id: str, plan_id: str, period_days: int = 30) -> str | None:
-    """webhook payment_session.completed: ubah baris pending (dicocokkan lewat id sesi) jadi aktif dan simpan
-    id plan berulang untuk webhook per siklus. Mengembalikan id akun, None kalau tidak ada yang cocok."""
+def activate_subscription(session_id: str, plan_id: str | None = None, period_days: int = 30) -> str | None:
+    """webhook payment_session.completed: ubah baris pending (dicocokkan lewat id sesi) jadi aktif. `plan_id` dari
+    webhook menimpa yang disimpan saat checkout, kalau tidak ada yang lama dipakai. Mengembalikan id akun,
+    None kalau tidak ada yang cocok."""
 
     return fetch_value(
         """
-        UPDATE subscriptions SET status = 'active', xendit_plan_id = %s, current_period_end = %s, updated_at = %s
+        UPDATE subscriptions SET status = 'active', xendit_plan_id = COALESCE(%s, xendit_plan_id), current_period_end = %s, updated_at = %s
         WHERE xendit_session_id = %s
         RETURNING id
         """,

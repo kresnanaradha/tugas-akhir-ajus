@@ -13,9 +13,12 @@ def _auth():
     return (os.environ["XENDIT_SECRET_KEY"], "")
 
 
-def create_subscription_session(reference_id: str, plan_amount: int, email: str, success_url: str, cancel_url: str) -> dict:
-    """Buat checkout yang dihosting. Mengembalikan respons Xendit: `payment_link_url` untuk tujuan redirect dan
-    `payment_session_id`, yang dikirim balik oleh webhook payment_session.completed."""
+def create_subscription_session(
+    reference_id: str, plan_amount: int, email: str, success_url: str, cancel_url: str, origin: str | None = None
+) -> dict:
+    """Buat sesi langganan. Mengembalikan respons Xendit: `payment_session_id` (dikirim balik oleh webhook) dan
+    `payment_link_url` untuk redirect. Kalau `origin` (alamat web Notulis) diisi, sesinya mode COMPONENTS: respons
+    memuat `components_sdk_key` untuk form bayar yang tampil di halaman Notulis sendiri."""
     # anchor_date harus sama atau setelah expires_at, dan sesi langganan memakai masa berlaku bawaan yang lebih panjang
     # dari sehari (Xendit menolak dengan "anchor_date must be greater than or equal to expires_at"). Jadi masa berlaku
     # sesi diatur sendiri (1 jam, paling cepat 10 menit menurut Xendit) dan tagihan pertama dua hari lagi. Hari anchor
@@ -56,6 +59,9 @@ def create_subscription_session(reference_id: str, plan_amount: int, email: str,
         "success_return_url": success_url,
         "cancel_return_url": cancel_url,
     }
+    if origin:
+        body["mode"] = "COMPONENTS"
+        body["components_configuration"] = {"origins": [origin]}
     resp = requests.post(f"{_BASE_URL}/sessions", json=body, auth=_auth(), timeout=15)
     resp.raise_for_status()
     return resp.json()

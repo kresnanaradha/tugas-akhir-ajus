@@ -93,7 +93,7 @@ export const searchKnowledgeBase = (query) => api(`/knowledge-base/search?q=${en
 
 // --- billing. Free tanpa baris tetap mengembalikan status
 export const getBillingStatus = () => api("/billing/status");
-// checkout Xendit untuk "pro" atau "team", mengembalikan {checkout_url}. Paket berubah setelah webhook mengonfirmasi pembayaran
+// checkout Xendit untuk "pro" atau "team", mengembalikan {components_sdk_key} untuk form bayar di halaman. Paket berubah setelah webhook mengonfirmasi pembayaran
 export const startCheckout = (plan) => api("/billing/checkout", "POST", { plan });
 export const cancelPendingCheckout = () => changesPlan(api("/billing/checkout/cancel", "POST"));
 // turun ke Free di akhir periode

@@ -1,11 +1,12 @@
 import { Feather } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { cancelPendingCheckout, cancelSubscription, getBillingStatus, startCheckout } from "@/lib/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
+import { XenditForm } from "@/components/XenditForm";
 
 // harga dari PLAN_PRICES di app.py (yang ditagih checkout), batasnya mengikuti billing_store.PLAN_LIMITS. Jaga tetap sama
 const PLANS = [
@@ -63,6 +64,8 @@ export default function BillingScreen() {
   const [pendingPlan, setPendingPlan] = useState(null); // tombol paket mana yang sedang diklik
   const [actionError, setActionError] = useState("");
   const [confirmDowngradeOpen, setConfirmDowngradeOpen] = useState(false);
+  const [sdkKey, setSdkKey] = useState(null); // ada isinya = form bayar sedang terbuka
+  const router = useRouter();
 
   function loadStatus() {
     getBillingStatus()
@@ -89,12 +92,18 @@ export default function BillingScreen() {
     setPendingPlan(plan);
     setActionError("");
     try {
-      const { checkout_url } = await startCheckout(plan);
-      window.location.href = checkout_url; // serahkan ke halaman checkout Xendit
+      const { components_sdk_key } = await startCheckout(plan);
+      setSdkKey(components_sdk_key); // form bayar Xendit tampil di bawah kartu paket
     } catch (e) {
       setActionError(e.message || "Gagal memulai checkout");
-      setPendingPlan(null);
     }
+    setPendingPlan(null);
+  }
+
+  // form ditutup tanpa bayar: buang checkout yang menunggu
+  function closeForm() {
+    setSdkKey(null);
+    dropPendingCheckout();
   }
 
   async function handleCancel() {
@@ -234,7 +243,7 @@ export default function BillingScreen() {
                       plan.highlighted && styles.planButtonHighlighted,
                       isCurrent && styles.planButtonCurrent,
                     ]}
-                    disabled={isCurrent || !!pendingPlan}
+                    disabled={isCurrent || !!pendingPlan || !!sdkKey}
                     onPress={() => handleUpgrade(plan.key)}
                   >
                     {isLoadingThis ? (
@@ -257,6 +266,9 @@ export default function BillingScreen() {
           })}
         </View>
         {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
+        {!!sdkKey && (
+          <XenditForm sdkKey={sdkKey} onDone={() => router.push("/checkout-sukses")} onCancel={closeForm} />
+        )}
 
         <View style={styles.membersCard}>
           <View style={styles.membersHeader}>
@@ -266,9 +278,9 @@ export default function BillingScreen() {
             <View style={{ flex: 1 }}>
               <Text style={styles.membersTitle}>Pembayaran</Text>
               <Text style={styles.membersBody}>
-                Diproses lewat Xendit (mode subscription/recurring) upgrade mengarahkan Anda ke halaman pembayaran
-                Xendit buat menghubungkan metode bayar, lalu auto-charge tiap bulan. Riwayat pembayaran & unduhan
-                invoice belum ada di sini.
+                Diproses lewat Xendit (mode subscription/recurring). Saat upgrade, form pembayaran muncul di halaman ini
+                buat menghubungkan metode bayar, lalu auto-charge tiap bulan. Riwayat pembayaran & unduhan invoice belum
+                ada di sini.
               </Text>
             </View>
           </View>

@@ -40,7 +40,7 @@ def billing_status():
 @bp.post("/billing/checkout")
 @login_required
 def billing_checkout():
-    """Mulai checkout Xendit dan kembalikan url tujuan user. Paket baru berubah saat
+    """Mulai checkout Xendit dan kembalikan kunci SDK untuk form bayar di halaman Billing. Paket baru berubah saat
     webhook melaporkan payment_session.completed."""
     plan = (request.get_json(force=True) or {}).get("plan")
     if plan not in billing_store.PLAN_PRICES:
@@ -58,14 +58,17 @@ def billing_checkout():
             email=auth_store.get_user(user_id)["email"],
             success_url=f"{return_base}/billing/return?status=success",
             cancel_url=f"{return_base}/billing/return?status=cancel",
+            origin=common.LOCAL_FRONTEND_URL,  # alamat web (HTTPS) yang boleh memuat form bayar Xendit
         )
     except requests.HTTPError as e:
         print(f"[billing] checkout Xendit {e.response.status_code}: {e.response.text}")
         # bukan 502: Cloudflare mengganti jawaban 502 dari server dengan halaman errornya sendiri, jadi pesan ini tidak sampai ke browser
         return jsonify({"error": f"Xendit error: {e.response.text}"}), 424
 
-    billing_store.start_checkout(plan, checkout_session["payment_session_id"], account_id=user_id)
-    return jsonify({"checkout_url": checkout_session["payment_link_url"]})
+    billing_store.start_checkout(
+        plan, checkout_session["payment_session_id"], account_id=user_id, plan_id=checkout_session.get("recurring_plan_id")
+    )
+    return jsonify({"components_sdk_key": checkout_session["components_sdk_key"]})
 
 
 @bp.post("/billing/checkout/cancel")
@@ -106,7 +109,7 @@ def billing_webhook():
     if event_type == "payment_session.completed":
         session_id = data.get("payment_session_id") or data.get("id")
         plan_id = data.get("recurring_plan_id")
-        if session_id and plan_id:
+        if session_id:
             billing_store.activate_subscription(session_id, plan_id)
     elif event_type == "recurring.cycle.succeeded":
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")

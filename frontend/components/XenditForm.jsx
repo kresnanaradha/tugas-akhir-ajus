@@ -11,6 +11,7 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
   const sdk = useRef(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState(false); // verifikasi (3D Secure) milik Xendit sedang tampil
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -24,6 +25,8 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
       c.addEventListener("submission-not-ready", () => setReady(false));
       c.addEventListener("submission-begin", () => setBusy(true));
       c.addEventListener("submission-end", () => setBusy(false));
+      c.addEventListener("action-begin", () => setAction(true));
+      c.addEventListener("action-end", () => setAction(false));
       c.addEventListener("session-complete", onDone);
       c.addEventListener("session-expired-or-canceled", onCancel);
       c.addEventListener("fatal-error", fail);
@@ -36,7 +39,9 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.overlay}>
+      {/* pop-up kita ada di lapisan lebih atas dari jendela verifikasi Xendit: disembunyikan (bukan dilepas, supaya
+          sesi SDK tetap hidup) selama verifikasi berjalan */}
+      <View style={[styles.overlay, action && styles.overlayHidden]}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.card}>
           <Text style={styles.title}>Pilih metode pembayaran</Text>
           <View ref={setBox} />
@@ -57,6 +62,7 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(27,31,43,0.45)", alignItems: "center", justifyContent: "center", padding: spacing.lg },
+  overlayHidden: { opacity: 0, pointerEvents: "none" },
   scroll: { maxWidth: 480, width: "100%", maxHeight: "90%", flexGrow: 0, backgroundColor: colors.surface, borderRadius: radius.md },
   card: {
     padding: spacing.lg,

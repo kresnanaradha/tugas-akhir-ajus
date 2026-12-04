@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { XenditComponents } from "xendit-components-web";
 
 import { colors, radius, spacing, type } from "@/constants/theme";
@@ -38,10 +38,9 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
   }, [sdkKey, box]);
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
-      {/* pop-up kita ada di lapisan lebih atas dari jendela verifikasi Xendit: disembunyikan (bukan dilepas, supaya
-          sesi SDK tetap hidup) selama verifikasi berjalan */}
-      <View style={[styles.overlay, action && styles.overlayHidden]}>
+    // bukan <Modal>: Modal RN Web menahan klik dan fokus ke jendela lain, jadi jendela 3D Secure Xendit tidak bisa
+    // dipakai. Lapisan biasa ini disembunyikan (display none, bukan dilepas, supaya sesi SDK tetap hidup) selama verifikasi
+    <View style={[styles.overlay, action && styles.overlayHidden]}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.card}>
           <Text style={styles.title}>Pilih metode pembayaran</Text>
           <View ref={setBox} />
@@ -55,14 +54,24 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
             </Pressable>
           </View>
         </ScrollView>
-      </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(27,31,43,0.45)", alignItems: "center", justifyContent: "center", padding: spacing.lg },
-  overlayHidden: { opacity: 0, pointerEvents: "none" },
+  overlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1000,
+    backgroundColor: "rgba(27,31,43,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  overlayHidden: { display: "none" },
   scroll: { maxWidth: 480, width: "100%", maxHeight: "90%", flexGrow: 0, backgroundColor: colors.surface, borderRadius: radius.md },
   card: {
     padding: spacing.lg,

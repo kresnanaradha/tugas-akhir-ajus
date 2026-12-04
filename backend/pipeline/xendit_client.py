@@ -69,6 +69,6 @@ def create_subscription_session(
 
 def deactivate_recurring_plan(plan_id: str) -> dict:
     """Hentikan tagihan berikutnya untuk sebuah plan (docs.xendit.co/apidocs/deactivate-subscription-plan-2)."""
-    resp = requests.patch(f"{_BASE_URL}/recurring/plans/{plan_id}", json={"status": "INACTIVE"}, auth=_auth(), timeout=15)
+    resp = requests.post(f"{_BASE_URL}/recurring/plans/{plan_id}/deactivate", auth=_auth(), timeout=15)
     resp.raise_for_status()
     return resp.json()

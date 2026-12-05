@@ -65,7 +65,7 @@ export default function CheckoutSuksesScreen() {
             <Text style={styles.title}>Masih Diproses</Text>
             <Text style={styles.body}>
               Xendit sudah menerima pembayaran Anda, tapi konfirmasinya belum sampai ke sistem kami. Coba muat ulang
-              halaman Pengaturan sebentar lagi.
+              halaman Billing sebentar lagi.
             </Text>
           </>
         ) : (

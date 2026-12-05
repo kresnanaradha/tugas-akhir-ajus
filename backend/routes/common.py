@@ -46,11 +46,6 @@ MAX_DURATION_MIN = float(os.getenv("MAX_RECORDING_DURATION_MINUTES") or 0) or No
 LOCAL_FRONTEND_URL = os.getenv("LOCAL_FRONTEND_URL", "http://localhost:8081")
 
 
-# Xendit hanya menerima url kembali https, jadi checkout kembali ke /billing/return milik kita
-# (lewat tunnel publik seperti ngrok), yang lalu mengarahkan ke frontend
-PUBLIC_URL = os.getenv("PUBLIC_URL")
-
-
 # user_id -> (aktif, waktu_cek). Menghemat satu query db per request, jadi sesi user yang dinonaktifkan
 # mati dalam 30 detik. ponytail: cache per proses
 active_cache: dict = {}

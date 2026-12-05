@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 # Payment Session dengan session_type=SUBSCRIPTION: customer, metode pembayaran, dan plan berulang dalam satu
-# checkout yang dihosting (docs.xendit.co/apidocs/create-session)
+# sesi, formulir bayarnya tampil di halaman kita sendiri lewat mode COMPONENTS (docs.xendit.co/apidocs/create-session)
 _BASE_URL = "https://api.xendit.co"
 
 
@@ -13,12 +13,10 @@ def _auth():
     return (os.environ["XENDIT_SECRET_KEY"], "")
 
 
-def create_subscription_session(
-    reference_id: str, plan_amount: int, email: str, success_url: str, cancel_url: str, origin: str | None = None
-) -> dict:
-    """Buat sesi langganan. Mengembalikan respons Xendit: `payment_session_id` (dikirim balik oleh webhook) dan
-    `payment_link_url` untuk redirect. Kalau `origin` (alamat web Notulis) diisi, sesinya mode COMPONENTS: respons
-    memuat `components_sdk_key` untuk form bayar yang tampil di halaman Notulis sendiri."""
+def create_subscription_session(reference_id: str, plan_amount: int, email: str, origin: str) -> dict:
+    """Buat sesi langganan. `origin` adalah alamat web Notulis (HTTPS) yang boleh memuat form bayar. Mengembalikan
+    respons Xendit: `payment_session_id` (dikirim balik oleh webhook), `recurring_plan_id`, dan `components_sdk_key`
+    untuk form bayar di halaman Notulis."""
     # anchor_date harus sama atau setelah expires_at, dan sesi langganan memakai masa berlaku bawaan yang lebih panjang
     # dari sehari (Xendit menolak dengan "anchor_date must be greater than or equal to expires_at"). Jadi masa berlaku
     # sesi diatur sendiri (1 jam, paling cepat 10 menit menurut Xendit) dan tagihan pertama dua hari lagi. Hari anchor
@@ -33,7 +31,8 @@ def create_subscription_session(
     body = {
         "reference_id": reference_id,
         "session_type": "SUBSCRIPTION",
-        "mode": "PAYMENT_LINK",
+        "mode": "COMPONENTS",
+        "components_configuration": {"origins": [origin]},
         "currency": "IDR",
         "amount": plan_amount,
         "country": "ID",
@@ -56,12 +55,7 @@ def create_subscription_session(
             # wajib untuk customer INDIVIDUAL, placeholder sampai kita mengirim nama asli
             "individual_detail": {"given_names": "Notulis"},
         },
-        "success_return_url": success_url,
-        "cancel_return_url": cancel_url,
     }
-    if origin:
-        body["mode"] = "COMPONENTS"
-        body["components_configuration"] = {"origins": [origin]}
     resp = requests.post(f"{_BASE_URL}/sessions", json=body, auth=_auth(), timeout=15)
     resp.raise_for_status()
     return resp.json()

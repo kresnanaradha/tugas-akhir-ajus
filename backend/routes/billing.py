@@ -4,7 +4,7 @@ import os
 import uuid
 
 import requests
-from flask import Blueprint, jsonify, redirect, request, session
+from flask import Blueprint, jsonify, request, session
 
 from pipeline import auth_store, billing_store
 from pipeline.xendit_client import create_subscription_session, deactivate_recurring_plan
@@ -13,14 +13,6 @@ from . import common
 from .common import login_required
 
 bp = Blueprint("billing", __name__)
-
-
-@bp.get("/billing/return")
-def billing_return():
-    status = request.args.get("status", "cancel")
-    if status == "success":
-        return redirect(f"{common.LOCAL_FRONTEND_URL}/checkout-sukses")
-    return redirect(f"{common.LOCAL_FRONTEND_URL}/billing?checkout=cancel")
 
 
 @bp.get("/billing/status")
@@ -48,16 +40,12 @@ def billing_checkout():
 
     user_id = session["user_id"]
     reference_id = f"{user_id}-{plan}-{uuid.uuid4().hex[:8]}"
-    # placeholder kalau common.PUBLIC_URL tidak diisi: checkout tetap jalan tapi user tidak kembali ke aplikasi
-    return_base = common.PUBLIC_URL or "https://example.com"
     try:
         # tidak dinamai `session`, itu milik flask
         checkout_session = create_subscription_session(
             reference_id=reference_id,
             plan_amount=billing_store.PLAN_PRICES[plan],
             email=auth_store.get_user(user_id)["email"],
-            success_url=f"{return_base}/billing/return?status=success",
-            cancel_url=f"{return_base}/billing/return?status=cancel",
             origin=common.LOCAL_FRONTEND_URL,  # alamat web (HTTPS) yang boleh memuat form bayar Xendit
         )
     except requests.HTTPError as e:

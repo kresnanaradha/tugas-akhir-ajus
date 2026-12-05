@@ -3,6 +3,7 @@ Hanya jalan dengan kunci uji (xnd_development_...), tidak menyimpan apa pun.
 
 Jalankan: python -m tests.try_components"""
 import os
+import uuid
 
 from dotenv import load_dotenv
 
@@ -15,7 +16,7 @@ assert os.environ["XENDIT_SECRET_KEY"].startswith("xnd_development"), "pakai kun
 # Xendit hanya menerima alamat HTTPS (localhost ditolak INVALID_URL), jadi pakai alamat web yang sudah online
 origin = os.environ.get("TEST_ORIGIN", "https://notulis.naradh.my.id")
 try:
-    resp = create_subscription_session("uji-components", 99000, "uji@example.com", origin, origin, origin=origin)
+    resp = create_subscription_session(f"uji-{uuid.uuid4().hex[:8]}", 99000, "uji@example.com", origin)
 except Exception as e:
     raise SystemExit(f"ditolak Xendit: {getattr(e, 'response', None) is not None and e.response.text or e}")
 print("field di respons:", sorted(resp))

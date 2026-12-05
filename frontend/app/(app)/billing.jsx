@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -58,7 +58,6 @@ const STATUS_LABEL = {
 };
 
 export default function BillingScreen() {
-  const { checkout } = useLocalSearchParams();
   const [subscription, setSubscription] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [pendingPlan, setPendingPlan] = useState(null); // tombol paket mana yang sedang diklik
@@ -73,8 +72,7 @@ export default function BillingScreen() {
       .catch((e) => setLoadError(e.message || "Gagal memuat status langganan"));
   }
 
-  // Kembali dari Xendit tanpa membayar (?checkout=cancel), atau checkout pending
-  // yang tersisa dari sebelumnya: buang segera daripada "menunggu" selamanya.
+  // checkout yang menunggu (form ditutup, atau sisa dari sebelumnya): buang daripada "menunggu" selamanya
   async function dropPendingCheckout() {
     try {
       setSubscription(await cancelPendingCheckout());
@@ -83,10 +81,7 @@ export default function BillingScreen() {
     }
   }
 
-  useEffect(() => {
-    if (checkout === "cancel") dropPendingCheckout();
-    else loadStatus();
-  }, []);
+  useEffect(loadStatus, []);
 
   async function handleUpgrade(plan) {
     setPendingPlan(plan);
@@ -143,13 +138,6 @@ export default function BillingScreen() {
         <Text style={styles.eyebrow}>MENU</Text>
         <Text style={styles.title}>Billing</Text>
         <Text style={styles.description}>Paket langganan dan pembayaran.</Text>
-
-        {checkout === "cancel" && (
-          <View style={styles.noticeBox}>
-            <Feather name="info" size={14} color={colors.inkFaint} />
-            <Text style={styles.noticeText}>Checkout dibatalkan, paket tidak berubah.</Text>
-          </View>
-        )}
 
         <Text style={styles.sectionTitle}>Paket Langganan</Text>
         {!!loadError && <Text style={styles.errorText}>{loadError}</Text>}

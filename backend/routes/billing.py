@@ -2,6 +2,7 @@
 
 import os
 import uuid
+from datetime import datetime
 
 import requests
 from flask import Blueprint, jsonify, request, session
@@ -81,6 +82,20 @@ def billing_cancel():
     return jsonify(billing_store.get_subscription(session["user_id"]))
 
 
+@bp.get("/billing/transactions")
+@login_required
+def billing_transactions():
+    rows = billing_store.list_transactions(session["user_id"])
+    return jsonify([{**r, "created_at": r["created_at"].isoformat()} for r in rows])
+
+
+def _event_ref(event: dict) -> str:
+    """Kunci unik satu kejadian webhook: jenis event + id siklus. Jenisnya ikut supaya siklus yang gagal lalu berhasil
+    di percobaan ulang (id siklus sama) tetap tercatat dua baris."""
+    ref = (event.get("data") or {}).get("id") or event.get("created") or datetime.now().isoformat()
+    return f"{event.get('event')}:{ref}"
+
+
 @bp.post("/billing/webhook")
 def billing_webhook():
     """Event siklus Xendit, diverifikasi dengan token statis dari dashboard. Nama field-nya perkiraan dari dokumen mereka,
@@ -103,9 +118,11 @@ def billing_webhook():
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")
         if plan_id:
             billing_store.extend_subscription(plan_id)
+            billing_store.record_transaction(plan_id, "paid", _event_ref(event), data.get("amount"))
     elif event_type == "recurring.cycle.failed":
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")
         if plan_id:
             billing_store.mark_past_due(plan_id)
+            billing_store.record_transaction(plan_id, "failed", _event_ref(event), data.get("amount"))
 
     return jsonify({"received": True})

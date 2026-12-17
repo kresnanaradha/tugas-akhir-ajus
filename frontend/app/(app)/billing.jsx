@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
-import { cancelPendingCheckout, cancelSubscription, getBillingStatus, startCheckout } from "@/lib/api";
+import { cancelPendingCheckout, cancelSubscription, getBillingStatus, getTransactions, startCheckout } from "@/lib/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { XenditForm } from "@/components/XenditForm";
 
@@ -57,8 +57,12 @@ const STATUS_LABEL = {
   canceled: null,
 };
 
+const rupiah = (n) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n || 0);
+const tanggal = (iso) => new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+
 export default function BillingScreen() {
   const [subscription, setSubscription] = useState(null);
+  const [transactions, setTransactions] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [pendingPlan, setPendingPlan] = useState(null); // tombol paket mana yang sedang diklik
   const [actionError, setActionError] = useState("");
@@ -82,6 +86,10 @@ export default function BillingScreen() {
   }
 
   useEffect(loadStatus, []);
+  // riwayat hanya pelengkap: kalau gagal dimuat, daftarnya cukup kosong
+  useEffect(() => {
+    getTransactions().then(setTransactions).catch(() => {});
+  }, []);
 
   async function handleUpgrade(plan) {
     setPendingPlan(plan);
@@ -267,11 +275,27 @@ export default function BillingScreen() {
               <Text style={styles.membersTitle}>Pembayaran</Text>
               <Text style={styles.membersBody}>
                 Diproses lewat Xendit (mode subscription/recurring). Saat upgrade, form pembayaran muncul di halaman ini
-                buat menghubungkan metode bayar, lalu auto-charge tiap bulan. Riwayat pembayaran & unduhan invoice belum
-                ada di sini.
+                buat menghubungkan metode bayar, lalu auto-charge tiap bulan. Tagihan pertama berjumlah nol, tagihan
+                sebenarnya masuk di siklus berikutnya dan tercatat di bawah ini.
               </Text>
             </View>
           </View>
+
+          <Text style={styles.historyTitle}>Riwayat Pembayaran</Text>
+          {transactions.length === 0 ? (
+            <Text style={styles.membersBody}>Belum ada tagihan.</Text>
+          ) : (
+            transactions.map((t, i) => (
+              <View key={i} style={styles.historyRow}>
+                <Text style={styles.historyDate}>{tanggal(t.created_at)}</Text>
+                <Text style={styles.historyPlan}>{t.plan === "team" ? "Team" : "Pro"}</Text>
+                <Text style={styles.historyAmount}>{rupiah(t.amount)}</Text>
+                <Text style={[styles.historyStatus, t.status === "failed" && { color: colors.danger }]}>
+                  {t.status === "paid" ? "Berhasil" : "Gagal"}
+                </Text>
+              </View>
+            ))
+          )}
         </View>
       </View>
 
@@ -389,5 +413,18 @@ const styles = StyleSheet.create({
   },
   membersTitle: { ...type.h2, color: colors.ink, marginBottom: 4 },
   membersBody: { ...type.body, color: colors.inkFaint, lineHeight: 20 },
+  historyTitle: { ...type.h2, color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
+  historyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  historyDate: { ...type.body, color: colors.inkSoft, flex: 2 },
+  historyPlan: { ...type.body, color: colors.inkSoft, flex: 1 },
+  historyAmount: { ...type.bodyMedium, color: colors.ink, flex: 1, textAlign: "right" },
+  historyStatus: { ...type.small, fontWeight: "700", color: colors.success, flex: 1, textAlign: "right" },
 
 });

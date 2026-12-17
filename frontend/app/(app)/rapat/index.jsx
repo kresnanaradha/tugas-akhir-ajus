@@ -20,7 +20,7 @@ const FILTERS = [
 ];
 
 // separuh kanan halaman: pratinjau read-only rapat terpilih, diambil saat pilihan berubah
-function MeetingPreview({ meeting }) {
+function MeetingPreview({ meeting, height }) {
   const [state, setState] = useState({ status: "idle", data: null });
 
   useEffect(() => {
@@ -41,7 +41,7 @@ function MeetingPreview({ meeting }) {
 
   if (!meeting) {
     return (
-      <View style={styles.previewEmpty}>
+      <View style={[styles.previewEmpty, { height, justifyContent: "center" }]}>
         <Feather name="mouse-pointer" size={20} color={colors.inkFaint} />
         <Text style={styles.stateText}>Pilih satu rapat di kiri untuk melihat ringkasannya di sini.</Text>
       </View>
@@ -51,7 +51,7 @@ function MeetingPreview({ meeting }) {
   const summary = state.data?.summary;
   const items = summary?.action_items || [];
   return (
-    <View style={styles.preview}>
+    <View style={[styles.preview, { height }]}>
       <View style={styles.previewHead}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.previewTitle} numberOfLines={2}>
@@ -153,11 +153,12 @@ export default function RapatScreen() {
   // Terisi dari kotak pencarian TopBar (?q=...) tapi bisa diedit di sini juga.
   const [searchQuery, setSearchQuery] = useState(q ? String(q) : "");
   const [selectedId, setSelectedId] = useState(null);
-  // Daftar dibatasi setinggi kartu ringkasan di sebelahnya (diukur), sisanya digulir. Saat kolom menumpuk (layar sempit) tinggi tetap.
-  const { width } = useWindowDimensions();
-  const [previewH, setPreviewH] = useState(0);
+  // Tinggi daftar dan kartu ringkasan TETAP (ikut tinggi jendela, bukan panjang teks); isinya digulir. Kartu ringkasan
+  // setinggi daftar plus kolom cari dan filter di atasnya (panelY), jadi dasar keduanya sejajar.
+  const { width, height } = useWindowDimensions();
   const [panelY, setPanelY] = useState(0);
-  const listMax = width >= 760 && previewH > 0 ? Math.max(previewH - panelY, 320) : 480;
+  const listH = Math.min(Math.max(height - 330, 440), 720);
+  const previewH = width >= 760 ? listH + panelY : listH;
 
   useEffect(() => {
     listMeetings()
@@ -241,7 +242,7 @@ export default function RapatScreen() {
             </View>
 
             <View style={styles.panel} onLayout={(e) => setPanelY(e.nativeEvent.layout.y)}>
-              <ScrollView style={{ maxHeight: listMax }}>
+              <ScrollView style={{ height: listH }}>
               {status === "loading" && (
                 <View style={styles.stateBox}>
                   <ActivityIndicator color={colors.gold} />
@@ -280,8 +281,8 @@ export default function RapatScreen() {
             </View>
           </View>
 
-          <View style={styles.previewCol} onLayout={(e) => setPreviewH(e.nativeEvent.layout.height)}>
-            <MeetingPreview meeting={selected} />
+          <View style={styles.previewCol}>
+            <MeetingPreview meeting={selected} height={previewH} />
           </View>
         </View>
       </View>
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   previewHead: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   previewTitle: { ...type.h2, color: colors.ink },
   previewMeta: { ...type.small, color: colors.inkFaint },
-  previewBody: { maxHeight: 460 },
+  previewBody: { flex: 1, minHeight: 0 },
   block: { gap: 6 },
   blockLabel: { ...type.eyebrow, color: colors.inkFaint },
   blockText: { ...type.small, fontSize: 13.5, lineHeight: 19, color: colors.ink },

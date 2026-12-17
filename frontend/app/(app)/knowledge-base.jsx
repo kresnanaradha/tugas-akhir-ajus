@@ -29,27 +29,6 @@ const EXAMPLE_QUERIES = [
   "Masalah yang dilaporkan soal speaker detection",
 ];
 
-const FEATURES = [
-  {
-    icon: "search",
-    color: colors.info,
-    title: "Pencarian Semantik",
-    description: "Temukan informasi dari seluruh rapat menggunakan bahasa natural, bukan sekadar kata kunci.",
-  },
-  {
-    icon: "layers",
-    color: colors.success,
-    title: "Hasil Lintas Rapat",
-    description: "Cuplikan paling relevan dikumpulkan dari semua rapat sekaligus, diurutkan berdasarkan relevansi.",
-  },
-  {
-    icon: "link",
-    color: colors.goldDeep,
-    title: "Sumber Transparan",
-    description: "Setiap hasil pencarian tertaut langsung ke rapat aslinya, tidak ada jawaban tanpa sumber.",
-  },
-];
-
 function ResultCard({ result }) {
   const { date, time } = formatMeetingDate(result.meeting_created_at);
   const kindColor = KIND_COLOR[result.kind] || colors.inkFaint;
@@ -233,10 +212,9 @@ export default function KnowledgeBaseScreen() {
 
         </View>
 
-        {/* sebelum mencari: dua kolom. Setelah mencari: satu kolom (jawaban, lalu sumber berjajar), supaya tinggi kiri dan kanan tidak timpang */}
-        <View style={showHero ? styles.split : styles.splitStacked}>
-          <View style={showHero ? styles.mainCol : styles.stacked}>
-            {showHero && kbCard}
+        {/* satu kolom di tengah: jawaban, sumber berjajar, lalu daftar rapat di Knowledge Base */}
+        <View style={[styles.stack, { maxWidth: showHero ? 720 : 1120 }]}>
+          {showHero && kbCard}
 
         {status === "error" && (
           <View style={styles.stateBox}>
@@ -261,9 +239,7 @@ export default function KnowledgeBaseScreen() {
             <Text style={styles.answerText}>{answer}</Text>
           </View>
         )}
-          </View>
 
-          <View style={showHero ? styles.sideCol : styles.stacked}>
             {status === "done" && results.length > 0 && (
               <View style={styles.results}>
                 <Text style={[styles.sourcesLabel, { marginTop: 0 }]}>SUMBER ({results.length})</Text>
@@ -282,23 +258,6 @@ export default function KnowledgeBaseScreen() {
               </View>
             )}
             {!showHero && kbCard}
-            {showHero && (
-              <View style={styles.sideCard}>
-                <Text style={styles.sourcesLabel}>CARA KERJA</Text>
-            <View style={styles.featureRow}>
-              {FEATURES.map((f) => (
-                <View key={f.title} style={styles.featureCard}>
-                  <View style={[styles.featureIcon, { backgroundColor: `${f.color}1A` }]}>
-                    <Feather name={f.icon} size={16} color={f.color} />
-                  </View>
-                  <Text style={styles.featureTitle}>{f.title}</Text>
-                  <Text style={styles.featureDescription}>{f.description}</Text>
-                </View>
-              ))}
-            </View>
-              </View>
-            )}
-          </View>
         </View>
       </View>
     </ScrollView>
@@ -310,9 +269,6 @@ const styles = StyleSheet.create({
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
   content: { gap: spacing.md, width: "100%" },
 
-  split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
-  mainCol: { flex: 1.6, minWidth: 280, gap: spacing.md },
-  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sideCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -349,8 +305,7 @@ const styles = StyleSheet.create({
   },
   searchButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
-  splitStacked: { gap: spacing.md, width: "100%", maxWidth: 960, alignSelf: "center" },
-  stacked: { gap: spacing.md },
+  stack: { gap: spacing.md, width: "100%", alignSelf: "center" },
   sourceGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   sourceCell: { width: "32.5%", minWidth: 250, flexGrow: 1 },
   searchWrap: { width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.sm },
@@ -364,19 +319,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   exampleChipLabel: { ...type.small, color: colors.inkSoft },
-
-  featureRow: { gap: spacing.md },
-  featureCard: { gap: 2 },
-  featureIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  featureTitle: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
-  featureDescription: { ...type.small, color: colors.inkSoft, lineHeight: 18 },
 
   stateBox: { alignItems: "center", gap: spacing.sm, padding: spacing.xl },
   stateText: { ...type.body, color: colors.inkSoft, textAlign: "center" },

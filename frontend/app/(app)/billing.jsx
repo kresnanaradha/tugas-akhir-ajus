@@ -44,7 +44,7 @@ const PLANS = [
     name: "Team",
     icon: "users",
     price: "Rp299rb",
-    billing: "/ bulan, mulai 3 pengguna",
+    billing: "/ bulan, tanpa batas anggota",
     tagline: "Untuk tim yang berbagi hasil rapat.",
     features: ["Semua fitur Pro", "Multi-pengguna, peran Admin & Member", "Laporan aktivitas tim"],
   },
@@ -267,20 +267,6 @@ export default function BillingScreen() {
         )}
 
         <View style={styles.membersCard}>
-          <View style={styles.membersHeader}>
-            <View style={styles.iconWrap}>
-              <Feather name="credit-card" size={20} color={colors.goldDeep} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.membersTitle}>Pembayaran</Text>
-              <Text style={styles.membersBody}>
-                Diproses lewat Xendit (mode subscription/recurring). Saat upgrade, form pembayaran muncul di halaman ini
-                buat menghubungkan metode bayar, lalu auto-charge tiap bulan. Tagihan pertama berjumlah nol, tagihan
-                sebenarnya masuk di siklus berikutnya dan tercatat di bawah ini.
-              </Text>
-            </View>
-          </View>
-
           <Text style={styles.historyTitle}>Riwayat Pembayaran</Text>
           {transactions.length === 0 ? (
             <Text style={styles.membersBody}>Belum ada tagihan.</Text>
@@ -402,18 +388,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     ...shadow.card,
   },
-  membersHeader: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: colors.goldSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  membersTitle: { ...type.h2, color: colors.ink, marginBottom: 4 },
   membersBody: { ...type.body, color: colors.inkFaint, lineHeight: 20 },
-  historyTitle: { ...type.h2, color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.sm },
+  historyTitle: { ...type.h2, color: colors.ink, marginBottom: spacing.sm },
   historyRow: {
     flexDirection: "row",
     alignItems: "center",

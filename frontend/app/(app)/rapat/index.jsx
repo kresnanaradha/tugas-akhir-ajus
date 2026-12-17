@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getMeeting, listMeetings } from "@/lib/api";
@@ -143,15 +143,21 @@ const IDLE_MESSAGE = {
 };
 
 export default function RapatScreen() {
-  const { q } = useLocalSearchParams();
+  const { q, f } = useLocalSearchParams();
   const { user } = useAuth();
   const [status, setStatus] = useState("loading"); // loading | error | done
   const [meetings, setMeetings] = useState([]);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("all");
+  // ?f=failed dari kartu "Rapat Gagal" di Beranda
+  const [filter, setFilter] = useState(FILTERS.some((x) => x.key === f) ? f : "all");
   // Terisi dari kotak pencarian TopBar (?q=...) tapi bisa diedit di sini juga.
   const [searchQuery, setSearchQuery] = useState(q ? String(q) : "");
   const [selectedId, setSelectedId] = useState(null);
+  // Daftar dibatasi setinggi kartu ringkasan di sebelahnya (diukur), sisanya digulir. Saat kolom menumpuk (layar sempit) tinggi tetap.
+  const { width } = useWindowDimensions();
+  const [previewH, setPreviewH] = useState(0);
+  const [panelY, setPanelY] = useState(0);
+  const listMax = width >= 760 && previewH > 0 ? Math.max(previewH - panelY, 320) : 480;
 
   useEffect(() => {
     listMeetings()
@@ -234,7 +240,8 @@ export default function RapatScreen() {
               ))}
             </View>
 
-            <View style={styles.panel}>
+            <View style={styles.panel} onLayout={(e) => setPanelY(e.nativeEvent.layout.y)}>
+              <ScrollView style={{ maxHeight: listMax }}>
               {status === "loading" && (
                 <View style={styles.stateBox}>
                   <ActivityIndicator color={colors.gold} />
@@ -269,10 +276,11 @@ export default function RapatScreen() {
                     onSelect={() => setSelectedId(meeting.id)}
                   />
                 ))}
+              </ScrollView>
             </View>
           </View>
 
-          <View style={styles.previewCol}>
+          <View style={styles.previewCol} onLayout={(e) => setPreviewH(e.nativeEvent.layout.height)}>
             <MeetingPreview meeting={selected} />
           </View>
         </View>

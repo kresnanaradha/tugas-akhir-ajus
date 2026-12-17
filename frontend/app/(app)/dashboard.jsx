@@ -40,11 +40,15 @@ function buildInsight(meeting, summary) {
   const open = (summary?.action_items || []).filter((a) => !a.done);
   const short = (t, n) => (t.length > n ? `${t.slice(0, n).trim()}...` : t);
   if (open.length > 0) {
-    const first = open[0];
-    const who = [first.assignee, first.due].filter(Boolean).join(", ");
+    const items = open.slice(0, 3).map((a) => {
+      const who = [a.assignee, a.due].filter(Boolean).join(", ");
+      return `• ${short(a.task, 90)}${who ? ` (${who})` : ""}`;
+    });
+    if (open.length > 3) items.push(`dan ${open.length - 3} lainnya`);
     return {
       headline: `${open.length} action item belum selesai`,
-      detail: `${meeting.title}: ${short(first.task, 110)}${who ? ` (${who})` : ""}${open.length > 1 ? ` dan ${open.length - 1} lainnya` : ""}`,
+      detail: `Dari rapat ${meeting.title}`,
+      items,
       cta: "Buka Rapat",
       href: `/rapat/${meeting.id}`,
     };
@@ -127,17 +131,18 @@ export default function DashboardScreen() {
         </View>
 
         <InsightBanner
-          eyebrow="Insight dari rapat terakhir"
-          headline={insight?.headline || "Memuat insight..."}
+          eyebrow="Dari rapat terakhir"
+          headline={insight?.headline || "Memuat..."}
           detail={insight?.detail || " "}
+          items={insight?.items}
           ctaLabel={insight?.cta || "Buka Rapat"}
           onPressCta={() => insight && router.push(insight.href)}
         />
         <View style={styles.statGrid}>
-          <StatCard value={String(total)} label="Total Rapat" />
+          <StatCard value={String(total)} label="Total Rapat" onPress={() => router.push("/rapat")} />
           <StatCard value={`${totalDurationHours}j`} label="Total Durasi" />
-          <StatCard value={String(completed)} label="Transkrip" delta={successRate} deltaColor={colors.goldDeep} />
-          <StatCard value={String(failed)} label="Rapat Gagal" deltaColor={colors.danger} />
+          <StatCard value={String(completed)} label="Selesai Diproses" delta={successRate} deltaColor={colors.goldDeep} />
+          <StatCard value={String(failed)} label="Rapat Gagal" deltaColor={colors.danger} onPress={() => router.push("/rapat?f=failed")} />
         </View>
 
         <View style={styles.mainGrid}>

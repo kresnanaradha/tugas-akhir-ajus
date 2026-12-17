@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, type } from "@/constants/theme";
 
-export function InsightBanner({ eyebrow, headline, detail, ctaLabel, onPressCta }) {
+export function InsightBanner({ eyebrow, headline, detail, items, ctaLabel, onPressCta }) {
   return (
     <View style={styles.banner}>
       <View style={styles.ring1} />
@@ -10,6 +10,13 @@ export function InsightBanner({ eyebrow, headline, detail, ctaLabel, onPressCta 
       <Text style={styles.eyebrow}>{eyebrow}</Text>
       <Text style={styles.headline}>{headline}</Text>
       <Text style={styles.detail}>{detail}</Text>
+      {items?.length ? (
+        <View style={styles.items}>
+          {items.map((t, i) => (
+            <Text key={i} style={styles.item}>{t}</Text>
+          ))}
+        </View>
+      ) : null}
       <Pressable style={styles.cta} onPress={onPressCta}>
         <Text style={styles.ctaLabel}>{ctaLabel}</Text>
         <Text style={styles.ctaArrow}>↗</Text>
@@ -49,6 +56,8 @@ const styles = StyleSheet.create({
   eyebrow: { ...type.eyebrow, color: colors.goldDeep, textTransform: "uppercase" },
   headline: { ...type.h1, color: colors.ink, marginTop: 6, maxWidth: 460 },
   detail: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 460 },
+  items: { gap: 3, marginTop: 6, maxWidth: 560 },
+  item: { ...type.body, color: colors.ink },
   cta: {
     flexDirection: "row",
     alignItems: "center",

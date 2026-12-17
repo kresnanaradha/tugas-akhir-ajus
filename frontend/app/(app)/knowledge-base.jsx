@@ -60,12 +60,12 @@ function ResultCard({ result }) {
           <View style={[styles.kindBadge, { backgroundColor: `${kindColor}22` }]}>
             <Text style={[styles.kindBadgeLabel, { color: kindColor }]}>{KIND_LABEL[result.kind] || result.kind}</Text>
           </View>
-          <Text style={styles.cardMeta}>
-            {result.meeting_title} · {PLATFORM_LABEL[result.meeting_platform] || result.meeting_platform} · {date}, {time}
-          </Text>
           <Text style={styles.cardScore}>{Math.round(result.similarity * 100)}% relevan</Text>
         </View>
-        <Text style={styles.cardText}>{result.text}</Text>
+        <Text style={styles.cardMeta} numberOfLines={1}>
+          {result.meeting_title} · {PLATFORM_LABEL[result.meeting_platform] || result.meeting_platform} · {date}, {time}
+        </Text>
+        <Text style={styles.cardText} numberOfLines={2}>{result.text}</Text>
       </Pressable>
     </Link>
   );
@@ -118,6 +118,7 @@ export default function KnowledgeBaseScreen() {
   const [status, setStatus] = useState("idle"); // idle | loading | error | done
   const [answer, setAnswer] = useState(null);
   const [results, setResults] = useState([]);
+  const [showAll, setShowAll] = useState(false); // sumber: 3 teratas dulu, sisanya lewat "Lihat lainnya"
   const [error, setError] = useState("");
 
   // supaya pencarian di TopBar (atau tautan apa pun) bisa membuka pencarian lewat /knowledge-base?q=...
@@ -131,6 +132,7 @@ export default function KnowledgeBaseScreen() {
     const value = (q ?? query).trim();
     if (!value) return;
     setQuery(value);
+    setShowAll(false);
     setStatus("loading");
     setError("");
     searchKnowledgeBase(value)
@@ -191,13 +193,12 @@ export default function KnowledgeBaseScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View>
+        <View style={{ alignItems: "center" }}>
           <Text style={styles.title}>Knowledge Base</Text>
-          <Text style={styles.heroSubtitle}>Cari apapun dari rapat yang sudah Anda simpan ke Knowledge Base.</Text>
+          <Text style={[styles.heroSubtitle, { textAlign: "center" }]}>Cari apapun dari rapat yang sudah Anda simpan ke Knowledge Base.</Text>
         </View>
 
-        <View style={styles.split}>
-          <View style={styles.mainCol}>
+        <View style={styles.searchWrap}>
         <View style={styles.searchBar}>
           <Feather name="search" size={16} color={colors.inkFaint} />
           <TextInput
@@ -230,6 +231,11 @@ export default function KnowledgeBaseScreen() {
               </>
             )}
 
+        </View>
+
+        {/* sebelum mencari: dua kolom. Setelah mencari: satu kolom (jawaban, lalu sumber berjajar), supaya tinggi kiri dan kanan tidak timpang */}
+        <View style={showHero ? styles.split : styles.splitStacked}>
+          <View style={showHero ? styles.mainCol : styles.stacked}>
             {showHero && kbCard}
 
         {status === "error" && (
@@ -246,28 +252,35 @@ export default function KnowledgeBaseScreen() {
           </View>
         )}
 
-        {status === "done" && results.length > 0 && (
-          <>
-            {answer && (
-              <View style={styles.answerBox}>
-                <View style={styles.answerHeader}>
-                  <Feather name="zap" size={14} color={colors.goldDeep} />
-                  <Text style={styles.answerLabel}>Jawaban</Text>
-                </View>
-                <Text style={styles.answerText}>{answer}</Text>
-              </View>
-            )}
-            <Text style={styles.sourcesLabel}>Sumber</Text>
-            <View style={styles.results}>
-              {results.map((r, i) => (
-                <ResultCard key={`${r.meeting_id}-${r.kind}-${i}`} result={r} />
-              ))}
+        {status === "done" && results.length > 0 && !!answer && (
+          <View style={styles.answerBox}>
+            <View style={styles.answerHeader}>
+              <Feather name="zap" size={14} color={colors.goldDeep} />
+              <Text style={styles.answerLabel}>Jawaban</Text>
             </View>
-          </>
+            <Text style={styles.answerText}>{answer}</Text>
+          </View>
         )}
           </View>
 
-          <View style={styles.sideCol}>
+          <View style={showHero ? styles.sideCol : styles.stacked}>
+            {status === "done" && results.length > 0 && (
+              <View style={styles.results}>
+                <Text style={[styles.sourcesLabel, { marginTop: 0 }]}>SUMBER ({results.length})</Text>
+                <View style={styles.sourceGrid}>
+                  {(showAll ? results : results.slice(0, 3)).map((r, i) => (
+                    <View key={`${r.meeting_id}-${r.kind}-${i}`} style={styles.sourceCell}>
+                      <ResultCard result={r} />
+                    </View>
+                  ))}
+                </View>
+                {results.length > 3 && (
+                  <Pressable onPress={() => setShowAll(!showAll)}>
+                    <Text style={styles.moreLink}>{showAll ? "Sembunyikan" : `Lihat ${results.length - 3} sumber lainnya`}</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
             {!showHero && kbCard}
             {showHero && (
               <View style={styles.sideCard}>
@@ -336,7 +349,12 @@ const styles = StyleSheet.create({
   },
   searchButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
-  exampleRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.xs },
+  splitStacked: { gap: spacing.md, width: "100%", maxWidth: 960, alignSelf: "center" },
+  stacked: { gap: spacing.md },
+  sourceGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  sourceCell: { width: "32.5%", minWidth: 250, flexGrow: 1 },
+  searchWrap: { width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.sm },
+  exampleRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: spacing.sm, marginTop: spacing.xs },
   exampleChip: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -378,7 +396,9 @@ const styles = StyleSheet.create({
   sourcesLabel: { ...type.eyebrow, color: colors.inkFaint, marginTop: spacing.sm },
 
   results: { gap: spacing.sm },
+  moreLink: { ...type.small, fontWeight: "600", color: colors.info, alignSelf: "flex-start" },
   card: {
+    flex: 1,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

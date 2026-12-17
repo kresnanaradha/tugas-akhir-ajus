@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
@@ -8,16 +8,18 @@ function valueSize(text) {
   return n <= 7 ? 34 : n <= 9 ? 30 : n <= 11 ? 26 : n <= 13 ? 20 : 17;
 }
 
-export function StatCard({ value, label, delta, deltaColor = colors.inkFaint, style }) {
+// onPress opsional: kartu yang bisa diklik (mis. Rapat Gagal membuka daftar yang sudah difilter)
+export function StatCard({ value, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
   const size = valueSize(value);
+  const Wrapper = onPress ? Pressable : View;
   return (
-    <View style={[styles.card, style]}>
+    <Wrapper style={[styles.card, style]} onPress={onPress}>
       <Text style={[styles.value, { fontSize: size, lineHeight: Math.round(size * 1.18) }]} numberOfLines={1} ellipsizeMode="tail">
         {value}
       </Text>
       <Text style={styles.label}>{label}</Text>
       {delta ? <Text style={[styles.delta, { color: deltaColor }]}>{delta}</Text> : null}
-    </View>
+    </Wrapper>
   );
 }
 

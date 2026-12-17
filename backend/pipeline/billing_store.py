@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timedelta
 
 from .db import execute, fetch_all, fetch_one, fetch_value, register_schema
@@ -14,6 +15,19 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 );
 -- "Turunkan ke Free" menghentikan tagihan berikutnya langsung tapi paket berbayar tetap sampai current_period_end
 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- riwayat tagihan siklus (webhook recurring.cycle.*), satu baris per kejadian. xendit_ref UNIQUE supaya webhook yang
+-- terkirim dua kali tidak tercatat dua kali. user_id SET NULL (db.py): catatan uang tidak ikut hilang
+CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT,
+    plan TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    xendit_ref TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMP NOT NULL
+);
+CREATE INDEX IF NOT EXISTS transactions_user_idx ON transactions (user_id, created_at DESC);
 """
 register_schema(_TABLE_SQL)
 
@@ -154,6 +168,37 @@ def mark_past_due(plan_id: str) -> None:
     """recurring.cycle.failed - semua percobaan ulang untuk siklus ini habis."""
 
     execute("UPDATE subscriptions SET status = 'past_due', updated_at = %s WHERE xendit_plan_id = %s", (datetime.now(), plan_id))
+
+
+def record_transaction(plan_id: str, status: str, ref: str, amount: int | None = None) -> None:
+    """Catat satu tagihan siklus ('paid' atau 'failed') milik pemilik plan Xendit itu. `ref` unik per kejadian, panggilan
+    kedua dengan ref yang sama diabaikan. Tanpa baris langganan yang cocok tidak ada yang dicatat. `amount` kosong =
+    harga paket."""
+
+    try:
+        sub = fetch_one("SELECT id, plan FROM subscriptions WHERE xendit_plan_id = %s", (plan_id,))
+        if not sub:
+            return
+        execute(
+            """
+            INSERT INTO transactions (id, user_id, plan, amount, status, xendit_ref, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (xendit_ref) DO NOTHING
+            """,
+            (uuid.uuid4().hex, sub["id"], sub["plan"], int(float(amount or PLAN_PRICES.get(sub["plan"], 0))), status, ref, datetime.now()),
+        )
+    except Exception as e:
+        # webhook-nya sendiri sudah memperbarui langganan, riwayat gagal tercatat tidak boleh membuat Xendit mengulang
+        print(f"[billing] transaksi tidak tercatat: {e}")
+
+
+def list_transactions(user_id: str, limit: int = 50) -> list[dict]:
+    """Riwayat tagihan satu user, terbaru dulu."""
+
+    return fetch_all(
+        "SELECT plan, amount, status, created_at FROM transactions WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
+        (user_id, limit),
+    )
 
 
 def cancel_subscription(account_id: str) -> str | None:

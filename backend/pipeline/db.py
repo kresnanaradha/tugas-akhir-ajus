@@ -60,7 +60,8 @@ BEGIN
             ('fk_invites_team',       'team_invites',    'team_id',    'teams',    'id', 'CASCADE'),
             ('fk_invites_creator',    'team_invites',    'created_by', 'users',    'id', 'NO ACTION'),
             ('fk_api_usage_meeting',  'api_usage',       'meeting_id', 'meetings', 'id', 'SET NULL'),
-            ('fk_replicate_meeting',  'replicate_usage', 'meeting_id', 'meetings', 'id', 'SET NULL')
+            ('fk_replicate_meeting',  'replicate_usage', 'meeting_id', 'meetings', 'id', 'SET NULL'),
+            ('fk_transactions_user',  'transactions',    'user_id',    'users',    'id', 'SET NULL')
         ) AS v(name, tbl, col, ref_tbl, ref_col, on_delete)
     LOOP
         IF to_regclass('public.' || fk.tbl) IS NOT NULL
@@ -76,7 +77,7 @@ BEGIN
         END IF;
     END LOOP;
     FOREACH t IN ARRAY ARRAY['users', 'meetings', 'subscriptions',
-                             'teams', 'team_invites', 'api_usage', 'replicate_usage']
+                             'teams', 'team_invites', 'api_usage', 'replicate_usage', 'transactions']
     LOOP
         IF to_regclass('public.' || t) IS NOT NULL
            AND NOT (SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.' || t)) THEN

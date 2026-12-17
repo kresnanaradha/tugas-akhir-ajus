@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from . import auth_store
-from .db import execute, fetch_all, fetch_one, register_schema
+from .db import execute, fetch_all, fetch_one, register_schema, system
 
 _TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS teams (
@@ -82,11 +82,13 @@ def create_invite(team_id: str, created_by: str, email: str | None = None) -> di
     return record
 
 
+@system()  # token undangan adalah tiket: yang membukanya belum punya team
 def get_invite(token: str) -> dict | None:
     """None kalau token tidak ada, kedaluwarsa, atau sudah dipakai."""
     return fetch_one("SELECT * FROM team_invites WHERE token = %s AND used_at IS NULL AND expires_at > NOW()", (token,))
 
 
+@system()  # pemakainya belum anggota team, undangan dan team-nya belum terlihat olehnya
 def accept_invite(token: str, user_id: str) -> dict | None:
     """Gabungkan user_id ke team undangan sebagai anggota dan tandai undangan terpakai. None kalau tidak valid."""
     invite = get_invite(token)
@@ -98,6 +100,7 @@ def accept_invite(token: str, user_id: str) -> dict | None:
     return get_team(invite["team_id"])
 
 
+@system()  # mengeluarkan anggota lain dan menghapus team yang kosong (haknya sudah dicek di routes/teams.py)
 def remove_member(user_id: str) -> None:
     """Juga untuk "keluar team" mandiri. Menghapus team saat anggota terakhir pergi."""
     user = auth_store.get_user(user_id)

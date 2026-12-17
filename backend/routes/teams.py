@@ -3,6 +3,7 @@
 from flask import Blueprint, jsonify, request, session
 
 from pipeline import auth_store, billing_store, mailer, team_store
+from pipeline.db import system
 
 from . import common
 from .common import login_required
@@ -71,10 +72,11 @@ def invite_to_team():
 @login_required
 def preview_team_invite(token):
     """Supaya halaman gabung bisa menampilkan nama team sebelum user bergabung."""
-    invite = team_store.get_invite(token)
-    if invite is None:
-        return jsonify({"error": "Tautan undangan tidak valid atau sudah kedaluwarsa"}), 404
-    team = team_store.get_team(invite["team_id"])
+    with system():  # yang membuka tautan belum anggota team, jadi team-nya belum terlihat olehnya
+        invite = team_store.get_invite(token)
+        if invite is None:
+            return jsonify({"error": "Tautan undangan tidak valid atau sudah kedaluwarsa"}), 404
+        team = team_store.get_team(invite["team_id"])
     return jsonify({"team_name": team["name"]})
 
 

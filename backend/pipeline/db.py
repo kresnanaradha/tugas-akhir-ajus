@@ -1,3 +1,5 @@
+import contextlib
+import contextvars
 import os
 import threading
 import time
@@ -26,6 +28,8 @@ def _keepalive_loop() -> None:
         time.sleep(_KEEPALIVE_S)
         try:
             with_conn(_ping)
+            if _app_conn is not None:
+                _query_as_user("keepalive", "SELECT 1", None, lambda cur: None)
         except Exception as e:
             print(f"[db] keepalive gagal: {e}")
 
@@ -97,7 +101,84 @@ def _apply_schemas(conn) -> None:
     _schemas_applied = True
 
 
+# RLS per pengguna (migrations/003_rls_per_pengguna.sql). Kalau DATABASE_URL_APP diisi, query yang berjalan di dalam
+# permintaan seorang user (set_user dipanggil app.py) lewat koneksi kedua dengan peran notulis_app yang TIDAK melewati RLS,
+# dan tiap query membawa app.user_id sebagai variabel transaksi yang dibaca kebijakan di database. Tanpa user (worker,
+# transkriber, webhook, login) dan di dalam system(), query tetap lewat DATABASE_URL seperti sebelumnya. DATABASE_URL_APP
+# kosong = perilaku lama persis.
+_user: contextvars.ContextVar = contextvars.ContextVar("db_user", default=None)
+_app_conn = None
+_app_lock = threading.Lock()
+
+
+def set_user(user_id: str | None):
+    """Dipanggil app.py di awal permintaan. Kembalikan token untuk reset_user."""
+    return _user.set(user_id)
+
+
+def reset_user(token) -> None:
+    _user.reset(token)
+
+
+@contextlib.contextmanager
+def system():
+    """Query di dalam blok (atau fungsi yang diberi @system()) memakai koneksi penuh, untuk pekerjaan lintas pengguna
+    yang sah: cari rapat dengan tautan sama, hitung rujukan rekaman, tautan undangan, dll. Pemanggil yang memakainya
+    wajib sudah memeriksa haknya di kode aplikasi."""
+    token = _user.set(None)
+    try:
+        yield
+    finally:
+        _user.reset(token)
+
+
+def _connect_app():
+    conn = psycopg2.connect(os.environ["DATABASE_URL_APP"])
+    with conn.cursor() as cur:
+        cur.execute("SELECT rolbypassrls OR rolsuper FROM pg_roles WHERE rolname = current_user")
+        if cur.fetchone()[0]:
+            print("[db] PERINGATAN: DATABASE_URL_APP memakai peran yang melewati RLS, kebijakan tidak berlaku")
+    conn.commit()
+    return conn
+
+
+def _query_as_user(user_id: str, sql: str, params, fetch):
+    """Satu query = satu transaksi dengan app.user_id terpasang (set_config ... true berlaku sampai transaksi selesai,
+    jadi tidak bocor ke permintaan user lain). ponytail: satu koneksi dengan lock seperti koneksi utama, pool kalau perlu."""
+    global _app_conn
+    if not _schemas_applied:
+        with_conn(lambda conn: None)  # pastikan tabel sudah dibuat lewat koneksi utama
+    with _app_lock:
+        for attempt in (1, 2):
+            try:
+                if _app_conn is None or _app_conn.closed:
+                    _app_conn = _connect_app()
+                with _app_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+                    prefix = cur.mogrify("SELECT set_config('app.user_id', %s, true); ", (user_id,)).decode()
+                    # satu perjalanan ke database: hasil yang dibaca adalah milik pernyataan terakhir
+                    cur.execute((prefix.replace("%", "%%") if params is not None else prefix) + sql, params)
+                    result = fetch(cur)
+                _app_conn.commit()
+                return result
+            except (psycopg2.OperationalError, psycopg2.InterfaceError):
+                try:
+                    _app_conn.close()
+                except Exception:
+                    pass
+                _app_conn = None
+                if attempt == 2:
+                    raise
+            except Exception:
+                if _app_conn is not None:
+                    _app_conn.rollback()
+                raise
+
+
 def _query(sql: str, params, fetch):
+    user_id = _user.get()
+    if user_id and os.getenv("DATABASE_URL_APP"):
+        return _query_as_user(user_id, sql, params, fetch)
+
     def _do(conn):
         with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
             cur.execute(sql, params)

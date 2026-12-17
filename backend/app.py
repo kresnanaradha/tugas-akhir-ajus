@@ -9,10 +9,11 @@ from dotenv import load_dotenv
 # muat .env sebelum import modul lokal, sebagian membaca env var saat import
 load_dotenv()
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request, session
 from werkzeug.exceptions import RequestEntityTooLarge
 
 import join_worker
+from pipeline import db
 from routes import admin, auth, billing, common, meetings, recording, reports, teams
 
 app = Flask(__name__)
@@ -28,6 +29,19 @@ app.config["SESSION_COOKIE_SAMESITE"] = os.getenv("COOKIE_SAMESITE", "Lax")
 
 for module in (auth, recording, meetings, reports, admin, billing, teams):
     app.register_blueprint(module.bp)
+
+
+# RLS per pengguna: query di permintaan ini membawa id user dari sesi (aktif kalau DATABASE_URL_APP diisi, lihat pipeline/db.py)
+@app.before_request
+def _bind_db_user():
+    g.db_user_token = db.set_user(session.get("user_id"))
+
+
+@app.teardown_request
+def _unbind_db_user(_exc):
+    token = g.pop("db_user_token", None)
+    if token is not None:
+        db.reset_user(token)
 
 
 @app.errorhandler(RequestEntityTooLarge)

@@ -110,7 +110,8 @@ q.heartbeat(True)
 
 # endpoint /jobs dan stop, dipalsukan lewat job di Redis palsu
 auth_store.is_active = lambda uid: True
-meetings_store.get_meeting = lambda mid: None
+# baris rapat selalu ada untuk sebuah job (dibuat sebelum masuk antrean), baris yang tidak terlihat dianggap tidak ada
+meetings_store.get_meeting = lambda mid: {"id": mid, "user_id": "owner", "status": "joining"}
 meetings_store.update_meeting = lambda *a, **k: None
 c = server.app.test_client()
 with c.session_transaction() as s:

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timedelta
 
-from .db import execute, fetch_all, fetch_one, fetch_value, register_schema
+from .db import execute, fetch_all, fetch_one, fetch_value, register_schema, system
 
 _TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -60,6 +60,7 @@ def start_meeting(
 _SHARE_MINUTES_AFTER_END = 30
 
 
+@system()  # lintas pengguna: rapat milik orang lain dengan tautan sama
 def find_meeting_by_url(url: str) -> dict | None:
     """Rapat sumber (bukan salinan) non-gagal untuk tautan ini yang masih berjalan atau baru berakhir, supaya _join()
     tidak memulai bot kedua untuk rapat yang sama. Percobaan yang gagal tidak dihitung, jadi mencoba ulang mulai dari awal."""
@@ -99,11 +100,13 @@ def find_follower(source_id: str, user_id: str) -> str | None:
     return fetch_value("SELECT id FROM meetings WHERE source_meeting_id = %s AND user_id = %s", (source_id, user_id))
 
 
+@system()  # salinan itu milik pengguna lain
 def list_followers(source_id: str) -> list[dict]:
     """Rapat salinan dari sumber ini yang hasilnya belum tersalin."""
     return fetch_all("SELECT * FROM meetings WHERE source_meeting_id = %s AND status <> 'completed'", (source_id,))
 
 
+@system()  # menghitung baris milik semua pengguna
 def recording_refs(recording: str, exclude_id: str) -> int:
     """Berapa rapat lain yang memakai berkas rekaman yang sama (sumber dan salinannya berbagi satu berkas)."""
     return fetch_value("SELECT COUNT(*) FROM meetings WHERE recording = %s AND id <> %s", (recording, exclude_id))
@@ -113,6 +116,7 @@ def recording_refs(recording: str, exclude_id: str) -> int:
 _MIRRORED = ("recording", "duration_minutes", "ended_at")
 
 
+@system()  # mengubah salinan milik pengguna lain
 def _mirror_to_followers(meeting_id: str, fields: dict) -> None:
     mirror = {col: val for col, val in fields.items() if col in _MIRRORED}
     if fields.get("status") not in (None, "completed"):
@@ -134,7 +138,8 @@ def update_meeting(meeting_id: str, **fields) -> None:
 
 
 def delete_meeting(meeting_id: str) -> None:
-    execute("UPDATE meetings SET source_meeting_id = NULL WHERE source_meeting_id = %s", (meeting_id,))
+    with system():  # salinan milik pengguna lain dilepas dari sumber yang dihapus
+        execute("UPDATE meetings SET source_meeting_id = NULL WHERE source_meeting_id = %s", (meeting_id,))
     execute("DELETE FROM meetings WHERE id = %s", (meeting_id,))
 
 

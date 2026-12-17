@@ -110,7 +110,8 @@ def zoom_join():
 @login_required
 def job_status(job_id):
     record = meetings_store.get_meeting(job_id)
-    if record is not None and not common.can_view_meeting(record):
+    # baris rapat selalu ada untuk sebuah job. None berarti rapat itu bukan milik user ini (RLS menyembunyikannya) atau sudah dihapus
+    if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Job not found"}), 404
     job = join_queue.get_job(job_id)
     if job is None:
@@ -128,7 +129,9 @@ def job_status(job_id):
 def job_stop(job_id):
     """Hentikan rekaman lebih awal. Yang sudah terekam tetap diproses seperti biasa."""
     record = meetings_store.get_meeting(job_id)
-    if record is not None and not common.can_edit_meeting(record):
+    if record is None:
+        return jsonify({"error": "Job not found or no longer recording"}), 404
+    if not common.can_edit_meeting(record):
         return jsonify(common.NOT_OWNER[0]), common.NOT_OWNER[1]
     job = join_queue.get_job(job_id)
     if job is None or job["status"] not in ("queued", *join_queue.LIVE):

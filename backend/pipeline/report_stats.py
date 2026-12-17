@@ -4,7 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from . import artifacts, auth_store, team_store
-from .db import fetch_all
+from .db import fetch_all, system
 from .meetings_store import counts_by_period, daily_counts, list_meetings, platform_counts, total_duration_minutes
 
 # user_id -> (waktu_hitung, rekap). Membaca semua summary.json dari R2 itu lambat, jadi dibaca
@@ -69,6 +69,7 @@ def invalidate_action_item_cache(user_id: str) -> None:
     _rollup_cache.pop(user_id, None)
 
 
+@system()  # menghitung semua rapat anggota team, bukan hanya yang dibagikan (hanya angka, bukan isinya)
 def team_usage(user_id: str) -> dict | None:
     """Pemakaian team user (None kalau tidak punya team): rapat, bulan ini, dibagikan, dan menit, total
     dan per anggota. Join gagal dikecualikan, dan yang keluar membawa rapatnya keluar dari angka."""

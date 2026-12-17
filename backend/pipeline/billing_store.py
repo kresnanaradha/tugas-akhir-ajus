@@ -170,6 +170,17 @@ def mark_past_due(plan_id: str) -> None:
     execute("UPDATE subscriptions SET status = 'past_due', updated_at = %s WHERE xendit_plan_id = %s", (datetime.now(), plan_id))
 
 
+def _insert_transaction(user_id: str, plan: str, status: str, ref: str, amount: int) -> None:
+    execute(
+        """
+        INSERT INTO transactions (id, user_id, plan, amount, status, xendit_ref, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (xendit_ref) DO NOTHING
+        """,
+        (uuid.uuid4().hex, user_id, plan, amount, status, ref, datetime.now()),
+    )
+
+
 def record_transaction(plan_id: str, status: str, ref: str, amount: int | None = None) -> None:
     """Catat satu tagihan siklus ('paid' atau 'failed') milik pemilik plan Xendit itu. `ref` unik per kejadian, panggilan
     kedua dengan ref yang sama diabaikan. Tanpa baris langganan yang cocok tidak ada yang dicatat. `amount` kosong =
@@ -177,18 +188,22 @@ def record_transaction(plan_id: str, status: str, ref: str, amount: int | None =
 
     try:
         sub = fetch_one("SELECT id, plan FROM subscriptions WHERE xendit_plan_id = %s", (plan_id,))
-        if not sub:
-            return
-        execute(
-            """
-            INSERT INTO transactions (id, user_id, plan, amount, status, xendit_ref, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-            ON CONFLICT (xendit_ref) DO NOTHING
-            """,
-            (uuid.uuid4().hex, sub["id"], sub["plan"], int(float(amount or PLAN_PRICES.get(sub["plan"], 0))), status, ref, datetime.now()),
-        )
+        if sub:
+            _insert_transaction(sub["id"], sub["plan"], status, ref, int(float(amount or PLAN_PRICES.get(sub["plan"], 0))))
     except Exception as e:
         # webhook-nya sendiri sudah memperbarui langganan, riwayat gagal tercatat tidak boleh membuat Xendit mengulang
+        print(f"[billing] transaksi tidak tercatat: {e}")
+
+
+def record_activation(user_id: str, ref: str, amount: int | None = None) -> None:
+    """Catat pembayaran checkout yang baru selesai (payment_session.completed) sebagai 'paid'. Jumlahnya dari webhook,
+    0 kalau tidak disebut: tagihan pertama baru jatuh pada anchor_date, jendela 3D Secure menunjukkan 0,00."""
+
+    try:
+        plan = fetch_value("SELECT plan FROM subscriptions WHERE id = %s", (user_id,))
+        if plan:
+            _insert_transaction(user_id, plan, "paid", ref, int(float(amount or 0)))
+    except Exception as e:
         print(f"[billing] transaksi tidak tercatat: {e}")
 
 

@@ -1,4 +1,4 @@
-"""Riwayat pembayaran: webhook recurring.cycle.* mencatat satu baris per kejadian, GET /billing/transactions hanya
+"""Riwayat pembayaran: webhook recurring.cycle.* dan payment_session.completed mencatat satu baris per kejadian, GET /billing/transactions hanya
 mengembalikan baris milik user yang login. Database dipalsukan (keunikan xendit_ref yang dijaga SQL ditiru di sini,
 yang diperiksa adalah kunci yang dibuat route dan siapa yang mendapat baris).
 
@@ -77,5 +77,29 @@ assert len(alice) == 3 and all(r["plan"] == "pro" for r in alice)
 assert datetime.fromisoformat(alice[0]["created_at"])
 assert [r["amount"] for r in login("bob").get("/billing/transactions").get_json()] == [299_000]
 assert login("orang_lain").get("/billing/transactions").get_json() == []
+
+# pembayaran checkout selesai (payment_session.completed): satu baris 'paid', jumlah 0 kalau webhook tidak menyebutnya
+SESS = {"sess_a": "alice"}
+
+
+def fake_fetch_value(sql, params=()):
+    if "SET status = 'active'" in sql:  # activate_subscription
+        return SESS.get(params[-1])
+    if "SELECT plan FROM subscriptions WHERE id" in sql:
+        return next((v["plan"] for v in SUBS.values() if v["id"] == params[0]), None)
+
+
+billing_store.fetch_value = fake_fetch_value
+act = {"event": "payment_session.completed", "data": {"payment_session_id": "sess_a", "id": "ps1"}}
+before = len(rows)
+assert hook(act).status_code == 200
+assert [(r["user_id"], r["plan"], r["amount"], r["status"]) for r in rows[before:]] == [("alice", "pro", 0, "paid")]
+hook(act)  # terkirim dua kali: tetap satu baris
+assert len(rows) == before + 1
+hook({"event": "payment_session.completed", "data": {"payment_session_id": "sess_a", "id": "ps2", "amount": "99000"}})
+assert rows[-1]["amount"] == 99_000
+n = len(rows)
+hook({"event": "payment_session.completed", "data": {"payment_session_id": "tidak_ada", "id": "ps3"}})  # sesi tak dikenal
+assert len(rows) == n
 
 print("test_billing_transactions: ok")

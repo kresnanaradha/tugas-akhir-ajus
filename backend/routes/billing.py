@@ -113,7 +113,9 @@ def billing_webhook():
         session_id = data.get("payment_session_id") or data.get("id")
         plan_id = data.get("recurring_plan_id")
         if session_id:
-            billing_store.activate_subscription(session_id, plan_id)
+            user_id = billing_store.activate_subscription(session_id, plan_id)
+            if user_id:
+                billing_store.record_activation(user_id, _event_ref(event), data.get("amount"))
     elif event_type == "recurring.cycle.succeeded":
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")
         if plan_id:

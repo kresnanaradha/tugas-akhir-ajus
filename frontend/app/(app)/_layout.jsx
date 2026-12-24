@@ -37,7 +37,7 @@ export default function AppLayout() {
     return <Redirect href="/admin" />;
   }
 
-  const framed = !["/dashboard", "/knowledge-base"].includes(pathname);
+  const framed = !["/dashboard", "/knowledge-base", "/rapat/baru", "/rapat/upload"].includes(pathname);
 
   return (
     <View style={styles.root}>

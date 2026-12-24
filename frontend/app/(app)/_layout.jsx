@@ -29,6 +29,8 @@ export default function AppLayout() {
     );
   }
   if (status === "anonymous") {
+    // tautan undangan team dan rapat dari email dibuka lagi setelah login
+    if (/^\/(rapat|team\/gabung)\//.test(pathname)) sessionStorage.setItem("next", pathname);
     return <Redirect href="/login" />;
   }
   if (user?.role === "super_admin" && !ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {

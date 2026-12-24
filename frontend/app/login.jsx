@@ -49,7 +49,9 @@ export default function LoginScreen() {
     try {
       const user = tab === "masuk" ? await login(email.trim(), password) : await register(email.trim(), password, name.trim());
       signIn(user);
-      router.replace(user.role === "super_admin" ? "/admin" : "/dashboard");
+      const next = sessionStorage.getItem("next");
+      sessionStorage.removeItem("next");
+      router.replace(user.role === "super_admin" ? "/admin" : next || "/dashboard");
     } catch (e) {
       setError(e.message || "Terjadi kesalahan");
     } finally {

@@ -82,6 +82,8 @@ function TeamNameRow({ team, isAdmin, onRenamed }) {
     setSaving(true);
     try {
       onRenamed(await renameTeam(team.id, name.trim()));
+    } catch (e) {
+      window.alert(e.message);
     } finally {
       setSaving(false);
       setEditing(false);
@@ -185,8 +187,8 @@ export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
               member={m}
               isAdmin={isAdmin}
               isSelf={m.id === myId}
-              onRemove={(id) => removeTeamMember(id).then(onRefresh)}
-              onRoleChange={(id, role) => updateTeamMemberRole(id, role).then(onRefresh)}
+              onRemove={(id) => window.confirm(`Keluarkan ${m.name} dari team?`) && removeTeamMember(id).then(onRefresh, (e) => window.alert(e.message))}
+              onRoleChange={(id, role) => updateTeamMemberRole(id, role).then(onRefresh, (e) => window.alert(e.message))}
             />
           ))}
         </View>

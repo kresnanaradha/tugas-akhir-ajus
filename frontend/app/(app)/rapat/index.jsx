@@ -147,7 +147,6 @@ export default function RapatScreen() {
   const { user } = useAuth();
   const [status, setStatus] = useState("loading");
   const [meetings, setMeetings] = useState([]);
-  const [error, setError] = useState("");
   const [filter, setFilter] = useState(FILTERS.some((x) => x.key === f) ? f : "all");
   const [searchQuery, setSearchQuery] = useState(q ? String(q) : "");
   const [selectedId, setSelectedId] = useState(null);
@@ -168,10 +167,7 @@ export default function RapatScreen() {
         setSelectedId(rows[0]?.id ?? null);
         setStatus("done");
       })
-      .catch((e) => {
-        setError(e.message || "Gagal memuat daftar rapat");
-        setStatus("error");
-      });
+      .catch(() => setStatus("error"));
   }, []);
 
   const test = FILTERS.find((f) => f.key === filter).test;
@@ -249,7 +245,7 @@ export default function RapatScreen() {
               {status === "error" && (
                 <View style={styles.stateBox}>
                   <Feather name="alert-circle" size={20} color={colors.danger} />
-                  <Text style={styles.stateText}>{error}</Text>
+                  <Text style={styles.stateText}>Gagal memuat daftar rapat</Text>
                 </View>
               )}
 

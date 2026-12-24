@@ -90,6 +90,10 @@ export default function UploadRapatScreen() {
                 }}
                 onClick={() => inputRef.current?.click()}
                 style={{
+                  flexGrow: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
                   border: `2px dashed ${isDragOver ? colors.gold : colors.border}`,
                   borderRadius: radius.md,
                   padding: 48,

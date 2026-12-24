@@ -19,6 +19,9 @@ function greetingWord() {
   return "malam";
 }
 
+// "I" dan "Ni" pada nama Bali adalah penanda, bukan nama panggilan
+const firstName = (name) => (name || "").split(" ").find((word) => !/^(i|ni)$/i.test(word)) || "";
+
 // href: null = belum tersambung ke halaman.
 const QUICK_ACTIONS = [
   { icon: "video", label: "Rapat Baru", note: "Bot join otomatis", href: "/rapat/baru" },
@@ -40,15 +43,12 @@ function buildInsight(meeting, summary) {
   const open = (summary?.action_items || []).filter((a) => !a.done);
   const short = (t, n) => (t.length > n ? `${t.slice(0, n).trim()}...` : t);
   if (open.length > 0) {
-    const items = open.slice(0, 3).map((a) => {
-      const who = [a.assignee, a.due].filter(Boolean).join(", ");
-      return `• ${short(a.task, 90)}${who ? ` (${who})` : ""}`;
-    });
-    if (open.length > 3) items.push(`dan ${open.length - 3} lainnya`);
+    const items = open.slice(0, 3).map((a) => ({ task: short(a.task, 90), who: [a.assignee, a.due].filter(Boolean).join(", ") }));
     return {
       headline: `${open.length} action item belum selesai`,
       detail: `Dari rapat ${meeting.title}`,
       items,
+      more: Math.max(open.length - 3, 0),
       cta: "Buka Rapat",
       href: `/rapat/${meeting.id}`,
     };
@@ -112,7 +112,7 @@ export default function DashboardScreen() {
         <View style={styles.headerRow}>
           <View style={{ flexShrink: 1 }}>
             <Text style={styles.dateLabel}>{todayLabel.toUpperCase()}</Text>
-            <Text style={styles.greeting}>Selamat {greetingWord()}, {(user?.name || "").split(" ")[0]}.</Text>
+            <Text style={styles.greeting}>Selamat {greetingWord()}, {firstName(user?.name)}.</Text>
           </View>
           <View style={styles.headerActions}>
             <Link href="/rapat/upload" asChild>
@@ -135,14 +135,15 @@ export default function DashboardScreen() {
           headline={insight?.headline || "Memuat..."}
           detail={insight?.detail || " "}
           items={insight?.items}
+          more={insight?.more}
           ctaLabel={insight?.cta || "Buka Rapat"}
           onPressCta={() => insight && router.push(insight.href)}
         />
         <View style={styles.statGrid}>
-          <StatCard value={String(total)} label="Total Rapat" onPress={() => router.push("/rapat")} />
-          <StatCard value={`${totalDurationHours}j`} label="Total Durasi" />
-          <StatCard value={String(completed)} label="Selesai Diproses" delta={successRate} deltaColor={colors.goldDeep} />
-          <StatCard value={String(failed)} label="Rapat Gagal" deltaColor={colors.danger} onPress={() => router.push("/rapat?f=failed")} />
+          <StatCard icon="mic" value={String(total)} label="Total Rapat" onPress={() => router.push("/rapat")} />
+          <StatCard icon="clock" value={`${totalDurationHours} jam`} label="Total Durasi" />
+          <StatCard icon="check-circle" value={String(completed)} label="Selesai Diproses" delta={successRate} deltaColor={colors.goldDeep} />
+          <StatCard icon="alert-circle" value={String(failed)} label="Rapat Gagal" deltaColor={colors.danger} onPress={() => router.push("/rapat?f=failed")} />
         </View>
 
         <View style={styles.mainGrid}>

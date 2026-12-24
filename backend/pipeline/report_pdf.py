@@ -246,6 +246,7 @@ def generate_comparison_report(meeting_a: dict, meeting_b: dict, generated_by: s
         [[_meeting_cell(meeting_a), _meeting_cell(meeting_b)]],
         colWidths=[8.7 * cm, 8.7 * cm],
         style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), *box, *pad]),
+        splitInRow=1,  # rapat dengan banyak keputusan lebih tinggi dari satu halaman
     )
     return _build("Perbandingan Rapat Notulis", [
         *_header(s, "Perbandingan Rapat", generated_by),

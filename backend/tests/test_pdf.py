@@ -24,4 +24,7 @@ panjang = {**meetings[0], "summary": {**meetings[0]["summary"], "executive_summa
 notulen = report_pdf.generate_meeting_report(panjang, "User")
 assert notulen.startswith(b"%PDF") and notulen.count(b"/Type /Page\n") > 1
 assert len(report_pdf._meeting_cell(panjang, full=True)) > len(report_pdf._meeting_cell(panjang)) + 100
+# perbandingan dua rapat panjang: satu baris tabel harus bisa terpecah antar halaman
+padat = {**meetings[0], "summary": {**meetings[0]["summary"], "key_decisions": ["Keputusan yang cukup panjang soal jadwal"] * 40}}
+assert report_pdf.generate_comparison_report(padat, padat, "User").startswith(b"%PDF")
 print("ok")

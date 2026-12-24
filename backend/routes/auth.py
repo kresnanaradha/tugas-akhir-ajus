@@ -7,6 +7,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pipeline import auth_store, mailer
 
 from . import common
+from .billing import stop_billing
 from .common import login_required
 
 bp = Blueprint("auth", __name__)
@@ -15,7 +16,7 @@ bp = Blueprint("auth", __name__)
 @bp.post("/auth/register")
 def auth_register():
     data = request.get_json(force=True) or {}
-    email, password, name = data.get("email"), data.get("password"), data.get("name")
+    email, password, name = data.get("email"), data.get("password"), str(data.get("name") or "").strip()
     if not email or not password or not name:
         return jsonify({"error": "email, password, dan name wajib diisi"}), 400
     if not common.valid_email(email):
@@ -133,6 +134,9 @@ def deactivate_own_account():
     Manajemen Pengguna: kalau satu-satunya Super Admin menonaktifkan diri, tidak ada lagi yang bisa mengelola sistem."""
     if session.get("role") == "super_admin":
         return jsonify({"error": "Akun Super Admin tidak bisa dinonaktifkan sendiri"}), 400
+    error = stop_billing(session["user_id"])
+    if error:
+        return error
     auth_store.update_user(session["user_id"], active=False)
     session.clear()
     return jsonify({"ok": True})

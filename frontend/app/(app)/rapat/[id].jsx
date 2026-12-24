@@ -51,6 +51,7 @@ export default function MeetingDetailScreen() {
   const [liveError, setLiveError] = useState("");
   const pollTimer = useRef(null);
   const pollFailures = useRef(0);
+  const currentId = useRef(null); // id yang sedang dibuka: balasan untuk rapat lain (atau setelah pergi) dibuang
   const [processBusy, setProcessBusy] = useState(false);
   const [processError, setProcessError] = useState("");
   const router = useRouter();
@@ -63,8 +64,6 @@ export default function MeetingDetailScreen() {
   const [titleError, setTitleError] = useState("");
   const editor = useTranscriptEditor(id, setMeeting);
 
-  useEffect(() => () => clearTimeout(pollTimer.current), []);
-
   // meeting yang dimuat juga mengembalikan editor ke yang tersimpan
   function showMeeting(data) {
     setMeeting(data);
@@ -72,8 +71,14 @@ export default function MeetingDetailScreen() {
   }
 
   useEffect(() => {
+    currentId.current = id;
+    setScreenStatus("loading");
+    setLiveStatus(null);
+    setLiveError("");
+    setElapsed(0);
     getMeeting(id)
       .then((data) => {
+        if (currentId.current !== id) return;
         showMeeting(data);
         setScreenStatus("done");
         if (LIVE_STATUSES.includes(data.status)) {
@@ -85,6 +90,10 @@ export default function MeetingDetailScreen() {
         setError(e.message || "Gagal memuat detail rapat");
         setScreenStatus("error");
       });
+    return () => {
+      currentId.current = null;
+      clearTimeout(pollTimer.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -93,6 +102,7 @@ export default function MeetingDetailScreen() {
   function pollMeeting() {
     getMeeting(id)
       .then((fresh) => {
+        if (currentId.current !== id) return;
         if (LIVE_STATUSES.includes(fresh.status)) {
           setLiveStatus(fresh.status);
           pollTimer.current = setTimeout(pollMeeting, 3000);
@@ -102,6 +112,7 @@ export default function MeetingDetailScreen() {
         setLiveStatus(null);
       })
       .catch(() => {
+        if (currentId.current !== id) return;
         pollTimer.current = setTimeout(pollMeeting, 3000);
       });
   }
@@ -109,6 +120,7 @@ export default function MeetingDetailScreen() {
   function poll(jobId) {
     getJobStatus(jobId)
       .then((data) => {
+        if (currentId.current !== jobId) return;
         pollFailures.current = 0;
         setLiveStatus(data.status);
         if (data.elapsed_seconds != null) setElapsed(data.elapsed_seconds);
@@ -119,6 +131,7 @@ export default function MeetingDetailScreen() {
         }
       })
       .catch((e) => {
+        if (currentId.current !== jobId) return;
         if (e.status === 404) {
           pollMeeting();
           return;
@@ -339,7 +352,7 @@ export default function MeetingDetailScreen() {
             </View>
 
             {/* Tampilan live - bot masih bergabung/merekam/memproses */}
-            {isLive && <LiveStatusCard liveStatus={liveStatus} elapsed={elapsed} canEdit={canEdit} onStop={handleStop} />}
+            {isLive && <LiveStatusCard liveStatus={liveStatus} elapsed={elapsed} canEdit={canEdit && !meeting.source_meeting_id} onStop={handleStop} />}
 
             {noRecording && <FailedCard meeting={meeting} reason={liveError} />}
 

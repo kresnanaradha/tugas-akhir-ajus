@@ -329,7 +329,12 @@ def meeting_process_now(meeting_id):
         if duration > remaining:
             return jsonify({"error": f"Sisa kuota minggu ini {remaining:g} menit, rapat ini {duration:g} menit. Upgrade ke Pro untuk memprosesnya."}), 402
     meetings_store.update_meeting(meeting_id, status="processing")
-    job_queue.enqueue_transcription(meeting_id, record["recording"], record.get("estimated_participants"))
+    try:
+        job_queue.enqueue_transcription(meeting_id, record["recording"], record.get("estimated_participants"))
+    except Exception as e:
+        print(f"[process] {meeting_id} gagal masuk antrean: {e}")
+        meetings_store.update_meeting(meeting_id, status=record["status"])
+        return jsonify({"error": "Antrean pemrosesan tidak tersedia, coba lagi."}), 503
     return jsonify({"status": "processing"})
 
 

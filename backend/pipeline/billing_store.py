@@ -58,9 +58,10 @@ def count_active_by_plan() -> dict:
     rows = fetch_all(
         """
         SELECT plan, COUNT(*) AS n FROM subscriptions
-        WHERE status = 'active' AND (NOT cancel_at_period_end OR current_period_end > NOW())
+        WHERE status = 'active' AND (NOT cancel_at_period_end OR current_period_end > %s)
         GROUP BY plan
-        """
+        """,
+        (datetime.now(),),
     )
     return {row["plan"]: row["n"] for row in rows}
 

@@ -40,7 +40,7 @@ def reports_export():
     user = auth_store.get_user(session["user_id"])
     pdf_bytes = report_pdf.generate_user_report(
         report_stats.get_stats(session["user_id"]),
-        meetings_store.list_meetings(session["user_id"]),
+        [m for m in meetings_store.list_meetings(session["user_id"]) if m["user_id"] == session["user_id"]],
         generated_by=user["name"],
     )
     return common.pdf(pdf_bytes, "notulis-laporan-rapat.pdf")

@@ -2,6 +2,7 @@
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 from . import artifacts, auth_store, team_store
 from .db import fetch_all, system
@@ -19,7 +20,7 @@ def action_item_rollup(user_id: str) -> dict:
     if cached and time.time() - cached[0] < 60:
         return cached[1]
 
-    meetings = [m for m in list_meetings(user_id) if m["status"] == "completed" and m["recording"]]
+    meetings = [m for m in list_meetings(user_id) if m["user_id"] == user_id and m["status"] == "completed" and m["recording"]]
 
     def load(m):
         try:
@@ -82,7 +83,7 @@ def team_usage(user_id: str) -> dict | None:
         """
         SELECT u.id, u.name, u.team_role AS role,
                COUNT(m.id) AS meetings,
-               COUNT(m.id) FILTER (WHERE m.created_at >= date_trunc('month', CURRENT_DATE)) AS this_month,
+               COUNT(m.id) FILTER (WHERE m.created_at >= date_trunc('month', %s::timestamp)) AS this_month,
                COUNT(m.id) FILTER (WHERE m.shared_with_team) AS shared,
                COALESCE(SUM(m.duration_minutes), 0) AS minutes
         FROM users u
@@ -91,7 +92,7 @@ def team_usage(user_id: str) -> dict | None:
         GROUP BY u.id, u.name, u.team_role
         ORDER BY meetings DESC, u.name
         """,
-        (team["id"],),
+        (date.today(), team["id"]),
     )
     members = [{**r, "minutes": round(float(r["minutes"]), 1)} for r in rows]
     return {

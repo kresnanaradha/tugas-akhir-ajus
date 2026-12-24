@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request, session
 from pipeline import admin_stats, auth_store, billing_store, job_queue, join_queue, meetings_store, report_pdf
 
 from . import common
+from .billing import stop_billing
 from .common import super_admin_required
 
 bp = Blueprint("admin", __name__)
@@ -104,6 +105,10 @@ def admin_users_update(user_id):
         return jsonify({"error": "Pengguna tidak ditemukan"}), 404
     if role is not None and target["role"] == "super_admin" and role != "super_admin":
         return jsonify({"error": "Super Admin tidak bisa diturunkan menjadi User"}), 400
+    if active is False:
+        error = stop_billing(user_id)
+        if error:
+            return error
     user = auth_store.update_user(user_id, name=str(name).strip() if name is not None else None, role=role, active=active)
     common.active_cache.pop(user_id, None)
     return jsonify(user)

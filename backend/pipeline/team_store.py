@@ -85,7 +85,7 @@ def create_invite(team_id: str, created_by: str, email: str | None = None) -> di
 @system()  # token undangan adalah tiket: yang membukanya belum punya team
 def get_invite(token: str) -> dict | None:
     """None kalau token tidak ada, kedaluwarsa, atau sudah dipakai."""
-    return fetch_one("SELECT * FROM team_invites WHERE token = %s AND used_at IS NULL AND expires_at > NOW()", (token,))
+    return fetch_one("SELECT * FROM team_invites WHERE token = %s AND used_at IS NULL AND expires_at > %s", (token, datetime.now()))
 
 
 @system()  # pemakainya belum anggota team, undangan dan team-nya belum terlihat olehnya
@@ -106,6 +106,7 @@ def remove_member(user_id: str) -> None:
     user = auth_store.get_user(user_id)
     team_id = user["team_id"] if user else None
     _set_membership(user_id, None, None)
+    execute("UPDATE meetings SET shared_with_team = FALSE WHERE user_id = %s", (user_id,))
     if team_id and not list_members(team_id):
         execute("DELETE FROM teams WHERE id = %s", (team_id,))
 

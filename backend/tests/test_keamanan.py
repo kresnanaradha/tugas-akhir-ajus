@@ -82,3 +82,19 @@ assert owner.get("/meetings/m2/export").status_code == 409
 users["asing"] = {"id": "asing", "email": "x@y.co", "name": "X", "team_id": None, "team_role": None}
 assert client_as("asing").get("/meetings/m1/export").status_code == 404
 print("ok")
+
+# menonaktifkan akun menghentikan tagihan lebih dulu, dan batal kalau Xendit tidak bisa dihubungi
+berlangganan = {"plan": "pro", "xendit_plan_id": "repl_1", "cancel_at_period_end": False}
+billing_store.get_subscription = lambda uid: dict(berlangganan)
+billing_store.cancel_subscription = lambda uid: berlangganan.update(cancel_at_period_end=True)
+billing.deactivate_recurring_plan = _down
+changed.clear()
+assert client_as("owner").post("/auth/me/deactivate").status_code == 424 and not changed
+assert client_as("boss", "super_admin").patch("/admin/users/owner", json={"active": False}).status_code == 424 and not changed
+stopped = []
+billing.deactivate_recurring_plan = stopped.append
+assert client_as("owner").post("/auth/me/deactivate").status_code == 200
+assert stopped == ["repl_1"] and changed == [{"active": False}]
+assert client_as("boss", "super_admin").patch("/admin/users/owner", json={"active": False}).status_code == 200
+assert stopped == ["repl_1"]  # sudah dibatalkan, Xendit tidak dipanggil lagi
+print("tagihan ok")

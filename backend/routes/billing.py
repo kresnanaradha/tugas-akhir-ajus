@@ -74,15 +74,21 @@ def billing_checkout_cancel():
 def billing_cancel():
     """Turun ke Free di akhir periode berbayar. Plan Xendit dinonaktifkan dulu: kalau gagal, pembatalan tidak disimpan,
     supaya user tidak mengira sudah berhenti padahal masih ditagih."""
-    plan_id = billing_store.recurring_plan_id(session["user_id"])
-    if plan_id:
-        try:
-            deactivate_recurring_plan(plan_id)
-        except requests.RequestException as e:
-            print(f"[billing] failed to deactivate Xendit plan {plan_id}: {e}")
-            return jsonify({"error": "Gagal menghentikan tagihan di Xendit, paket belum dibatalkan. Coba lagi."}), 424
-        billing_store.cancel_subscription(session["user_id"])
-    return jsonify(billing_store.get_subscription(session["user_id"]))
+    return stop_billing(session["user_id"]) or jsonify(billing_store.get_subscription(session["user_id"]))
+
+
+def stop_billing(user_id):
+    sub = billing_store.get_subscription(user_id)
+    plan_id = sub.get("xendit_plan_id")
+    if not plan_id or sub["cancel_at_period_end"]:
+        return None
+    try:
+        deactivate_recurring_plan(plan_id)
+    except requests.RequestException as e:
+        print(f"[billing] failed to deactivate Xendit plan {plan_id}: {e}")
+        return jsonify({"error": "Gagal menghentikan tagihan di Xendit, belum ada yang diubah. Coba lagi."}), 424
+    billing_store.cancel_subscription(user_id)
+    return None
 
 
 @bp.get("/billing/card")

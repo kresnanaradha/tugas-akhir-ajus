@@ -2,6 +2,8 @@
 satu putaran query (kebanyakan murah), bukan frontend membuat 5
 panggilan terpisah. Lihat GET /admin/stats di app.py."""
 
+from datetime import date
+
 from . import auth_store, billing_store, storage, usage_store
 from .db import fetch_all
 from .meetings_store import counts_by_period, daily_counts
@@ -15,7 +17,7 @@ def teams_usage() -> list[dict]:
         SELECT t.id, t.name, o.name AS owner_name,
                COUNT(DISTINCT u.id) AS members,
                COUNT(m.id) AS meetings,
-               COUNT(m.id) FILTER (WHERE m.created_at >= date_trunc('month', CURRENT_DATE)) AS this_month,
+               COUNT(m.id) FILTER (WHERE m.created_at >= date_trunc('month', %s::timestamp)) AS this_month,
                COUNT(m.id) FILTER (WHERE m.shared_with_team) AS shared,
                COALESCE(SUM(m.duration_minutes), 0) AS minutes
         FROM teams t
@@ -24,7 +26,8 @@ def teams_usage() -> list[dict]:
         LEFT JOIN meetings m ON m.user_id = u.id AND m.status <> 'failed'
         GROUP BY t.id, t.name, o.name
         ORDER BY meetings DESC, t.name
-        """
+        """,
+        (date.today(),),
     )
     return [{**r, "minutes": round(float(r["minutes"]), 1)} for r in rows]
 

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from .db import execute, fetch_all, fetch_one, fetch_value, register_schema, system
 
@@ -171,7 +171,7 @@ def count_own_this_month(user_id: str) -> int:
     """Rapat milik user ini yang dimulai bulan ini, untuk batas bulanan Free."""
 
     return fetch_value(
-        "SELECT COUNT(*) FROM meetings WHERE user_id = %s AND created_at >= date_trunc('month', CURRENT_DATE)", (user_id,)
+        "SELECT COUNT(*) FROM meetings WHERE user_id = %s AND created_at >= date_trunc('month', %s::timestamp)", (user_id, date.today())
     )
 
 
@@ -193,16 +193,16 @@ def counts_by_period(user_id: str | None = None) -> dict:
     return fetch_one(
         f"""
         SELECT
-            COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE) AS today,
-            COUNT(*) FILTER (WHERE created_at >= date_trunc('week', CURRENT_DATE)) AS this_week,
-            COUNT(*) FILTER (WHERE created_at >= date_trunc('month', CURRENT_DATE)) AS this_month,
+            COUNT(*) FILTER (WHERE created_at >= %s::date) AS today,
+            COUNT(*) FILTER (WHERE created_at >= date_trunc('week', %s::timestamp)) AS this_week,
+            COUNT(*) FILTER (WHERE created_at >= date_trunc('month', %s::timestamp)) AS this_month,
             COUNT(*) AS total,
             COUNT(*) FILTER (WHERE status = 'completed') AS completed,
             COUNT(*) FILTER (WHERE status = 'failed') AS failed
         FROM meetings
         {"WHERE user_id = %s" if user_id is not None else ""}
         """,
-        (user_id,) if user_id is not None else None,
+        (date.today(),) * 3 + ((user_id,) if user_id is not None else ()),
     )
 
 
@@ -213,13 +213,13 @@ def daily_counts(days: int = 14, user_id: str | None = None) -> list[dict]:
     rows = fetch_all(
         f"""
         SELECT d::date AS day, COALESCE(COUNT(m.id), 0) AS n
-        FROM generate_series(CURRENT_DATE - (%s - 1) * INTERVAL '1 day', CURRENT_DATE, INTERVAL '1 day') d
+        FROM generate_series(%s::date - (%s - 1) * INTERVAL '1 day', %s::date, INTERVAL '1 day') d
         LEFT JOIN meetings m ON date_trunc('day', m.created_at) = d
             {"AND m.user_id = %s" if user_id is not None else ""}
         GROUP BY d
         ORDER BY d
         """,
-        (days, user_id) if user_id is not None else (days,),
+        (date.today(), days, date.today()) + ((user_id,) if user_id is not None else ()),
     )
     return [{"date": r["day"].strftime("%Y-%m-%d"), "count": r["n"]} for r in rows]
 

@@ -170,13 +170,17 @@ def upload():
         meeting_id, "upload", f"Upload: {file.filename}", estimated_participants=num_speakers, user_id=session["user_id"]
     )
     # durasi dibiarkan null, kita harus mendecode file lagi untuk mendapatkannya
-    recording_key = storage.upload_recording(local_recording_path, meeting_id, keep_local=True)
-    meetings_store.update_meeting(meeting_id, status="processing", recording=recording_key)
-
-    # transkripsi dikerjakan transkriber lewat antrean (lama, bisa menit), request ini selesai begitu rekaman tersimpan
-    job_queue.enqueue_transcription(meeting_id, recording_key, num_speakers)
     try:
-        os.remove(local_recording_path)
-    except OSError:
-        pass
+        recording_key = storage.upload_recording(local_recording_path, meeting_id, keep_local=True)
+        meetings_store.update_meeting(meeting_id, status="processing", recording=recording_key)
+        job_queue.enqueue_transcription(meeting_id, recording_key, num_speakers)
+    except Exception as e:
+        print(f"[upload] {meeting_id} gagal disimpan: {e}")
+        meetings_store.update_meeting(meeting_id, status="failed")
+        return jsonify({"error": "Gagal menyimpan rekaman, coba unggah lagi."}), 503
+    finally:
+        try:
+            os.remove(local_recording_path)
+        except OSError:
+            pass
     return jsonify({"meeting_id": meeting_id, "status": "processing"})

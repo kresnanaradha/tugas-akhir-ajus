@@ -1,10 +1,10 @@
 import { Feather } from "@expo/vector-icons";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
-import { listMeetings, startJoinMeeting } from "@/lib/api";
+import { getMeeting, listMeetings, startJoinMeeting } from "@/lib/api";
 import { formatMeetingDate } from "@/lib/format";
 import { isValidMeetingUrl, MEETING_URL_HINTS } from "@/lib/validate";
 import { BackLink } from "@/components/BackLink";
@@ -29,6 +29,18 @@ export default function BuatRapatScreen() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // "Coba Rekam Lagi" dari rapat gagal: isi ulang tautannya. Yang lewat URL hanya id rapat, bukan tautan rapat (bisa berisi sandi)
+  const { ulang } = useLocalSearchParams();
+  useEffect(() => {
+    if (!ulang) return;
+    getMeeting(ulang)
+      .then((m) => {
+        setPlatform(m.platform);
+        setUrl(m.url || "");
+      })
+      .catch(() => {});
+  }, [ulang]);
 
   const [recent, setRecent] = useState(null); // null = memuat
   useEffect(() => {

@@ -298,9 +298,7 @@ export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
         <Text style={styles.errorText}>
           {meeting.summary_error
             ? `Ringkasan gagal: ${meeting.summary_error}.`
-            : meeting.recording
-              ? "Ringkasan belum tersedia untuk rapat ini."
-              : "Tidak ada rekaman: bot gagal bergabung atau terhenti. Pastikan tautannya benar, rapat sudah dimulai, dan host menerima bot, lalu mulai rekaman baru."}
+            : "Ringkasan belum tersedia untuk rapat ini."}
         </Text>
       </View>
 ))

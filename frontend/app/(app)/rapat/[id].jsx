@@ -12,6 +12,7 @@ import { StatCard } from "@/components/StatCard";
 import { StatusPill } from "@/components/StatusPill";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { EditorTab } from "@/components/rapat/EditorTab";
+import { FailedCard } from "@/components/rapat/FailedCard";
 import { LiveStatusCard } from "@/components/rapat/LiveStatusCard";
 import { RingkasanTab } from "@/components/rapat/RingkasanTab";
 import { styles } from "@/components/rapat/styles";
@@ -124,8 +125,8 @@ export default function MeetingDetailScreen() {
         }
         pollFailures.current += 1;
         if (pollFailures.current >= MAX_CONSECUTIVE_POLL_FAILURES) {
-          setLiveError(e.message || "Gagal memuat status rekaman");
-          setLiveStatus("failed");
+          setError("Status rekaman tidak bisa dimuat. Muat ulang halaman ini.");
+          setScreenStatus("error");
           return;
         }
         pollTimer.current = setTimeout(() => poll(jobId), 1000);
@@ -208,6 +209,8 @@ export default function MeetingDetailScreen() {
   const canEdit = !!meeting?.can_edit; // anggota team hanya membaca, backend menolak ubahan mereka
   const isLive = liveStatus && liveStatus !== "failed";
   const isLiveFailed = liveStatus === "failed";
+  // gagal tanpa rekaman: tidak ada angka, tab, atau yang bisa dibagikan, cukup kartu penjelasan
+  const noRecording = isLiveFailed || (meeting?.status === "failed" && !meeting.recording);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
@@ -237,7 +240,7 @@ export default function MeetingDetailScreen() {
                   <Feather name="video" size={12} color={colors.inkSoft} />
                   <Text style={styles.platformBadgeLabel}>{PLATFORM_LABEL[meeting.platform] || meeting.platform}</Text>
                 </View>
-                {!isLive && user?.team_id && meeting.user_id === user.id && (
+                {!isLive && !noRecording && user?.team_id && meeting.user_id === user.id && (
                   <Pressable
                     style={[styles.smallButton, meeting.shared_with_team && styles.kbButtonOn, { marginLeft: "auto" }]}
                     onPress={handleToggleShareTeam}
@@ -251,7 +254,7 @@ export default function MeetingDetailScreen() {
                 )}
                 {!isLive && canEdit && (
                   <Pressable
-                    style={[styles.smallButton, !(user?.team_id && meeting.user_id === user?.id) && { marginLeft: "auto" }]}
+                    style={[styles.smallButton, !(!noRecording && user?.team_id && meeting.user_id === user?.id) && { marginLeft: "auto" }]}
                     onPress={() => setConfirmDelete(true)}
                   >
                     <Feather name="trash-2" size={12} color={colors.danger} />
@@ -329,15 +332,7 @@ export default function MeetingDetailScreen() {
             {/* Tampilan live - bot masih bergabung/merekam/memproses */}
             {isLive && <LiveStatusCard liveStatus={liveStatus} elapsed={elapsed} canEdit={canEdit} onStop={handleStop} />}
 
-            {/* Job live gagal sebelum menghasilkan apa pun */}
-            {isLiveFailed && (
-              <View style={styles.liveCard}>
-                <View style={styles.liveFailedRow}>
-                  <Feather name="alert-circle" size={20} color={colors.danger} />
-                  <Text style={styles.errorText}>{liveError || "Bot gagal bergabung ke rapat."}</Text>
-                </View>
-              </View>
-            )}
+            {noRecording && <FailedCard meeting={meeting} reason={liveError} />}
 
             {/* Direkam dan disimpan, tapi tidak diproses AI (Free, melewati menit minggu ini) */}
             {!isLive && !isLiveFailed && meeting.status === "limited" && (
@@ -398,7 +393,7 @@ export default function MeetingDetailScreen() {
             )}
 
             {/* Selesai - tab Ringkasan AI / Transkrip / Rekaman */}
-            {!isLive && !isLiveFailed && meeting.status !== "limited" && (
+            {!isLive && !noRecording && meeting.status !== "limited" && (
               <>
                 <View style={styles.statRow}>
                   <StatCard value={meeting.duration_minutes != null ? `${meeting.duration_minutes} mnt` : "-"} label="Durasi rekaman" />

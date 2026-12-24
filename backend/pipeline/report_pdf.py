@@ -1,5 +1,5 @@
-"""Ekspor PDF (reportlab): laporan sistem admin, laporan milik user sendiri, dan
-perbandingan dua rapat. Warna mengikuti frontend/constants/theme.js."""
+"""Ekspor PDF (reportlab): laporan sistem admin, laporan milik user sendiri,
+notulen satu rapat, dan perbandingan dua rapat. Warna mengikuti frontend/constants/theme.js."""
 
 import io
 from datetime import datetime
@@ -62,7 +62,9 @@ def _styles(title_size: int = 22) -> dict:
 
 
 def _header(styles: dict, subtitle: str, generated_by: str) -> list:
-    stamp = f"Dibuat: {datetime.now().strftime('%d %B %Y, %H:%M')} WIB &nbsp;&middot;&nbsp; Oleh: {escape(generated_by)}"
+    now = datetime.now()
+    month = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()[now.month - 1]
+    stamp = f"Dibuat: {now.day} {month} {now.year}, {now:%H:%M} WITA &nbsp;&middot;&nbsp; Oleh: {escape(generated_by)}"
     return [
         Paragraph("NOTULIS", styles["title"]),
         Paragraph(subtitle, styles["subtitle"]),
@@ -156,9 +158,9 @@ def generate_user_report(stats: dict, meetings: list[dict], generated_by: str) -
     ])
 
 
-def _meeting_cell(meeting: dict) -> list:
-    """Satu kolom rapat dalam perbandingan. Sel tabel menerima daftar flowable, dan teksnya
-    lewat escape() karena Paragraph membacanya sebagai markup."""
+def _meeting_cell(meeting: dict, full: bool = False) -> list:
+    """Isi satu rapat: satu kolom perbandingan, atau (full=True) seluruh notulen tanpa dipendekkan. Sel tabel menerima
+    daftar flowable, dan teksnya lewat escape() karena Paragraph membacanya sebagai markup."""
     title = ParagraphStyle("cellTitle", fontSize=12, textColor=_INK, fontName="Helvetica-Bold", spaceAfter=2)
     meta = ParagraphStyle("cellMeta", fontSize=8, textColor=_INK_SOFT, spaceAfter=10)
     heading = ParagraphStyle("cellHeading", fontSize=9, textColor=_GOLD_DEEP, fontName="Helvetica-Bold", spaceBefore=10, spaceAfter=4)
@@ -179,12 +181,15 @@ def _meeting_cell(meeting: dict) -> list:
     flow.append(Paragraph(f"TOPIK DIBAHAS ({len(topics)})", heading))
     flow.append(Paragraph(escape(", ".join(topics)) or "&ndash;", body))
 
-    # dipendekkan: seluruh perbandingan adalah satu baris tabel dan reportlab tidak bisa memecah baris antar halaman
     text = (summary.get("short_summary") or summary.get("executive_summary") or "").strip()
-    if len(text) > 500:
+    # dipendekkan: seluruh perbandingan adalah satu baris tabel dan reportlab tidak bisa memecah baris antar halaman
+    if not full and len(text) > 500:
         text = text[:500].rsplit(" ", 1)[0] + "..."
     flow.append(Paragraph("RINGKASAN", heading))
     flow.append(Paragraph(escape(text) or "&ndash;", body))
+    if full and summary.get("short_summary") and summary.get("executive_summary"):
+        flow.append(Paragraph("POKOK PEMBAHASAN RAPAT", heading))
+        flow += [Paragraph(escape(line), body) for line in summary["executive_summary"].split("\n") if line.strip()]
 
     decisions = summary.get("key_decisions") or []
     flow.append(Paragraph(f"KEPUTUSAN UTAMA ({len(decisions)})", heading))
@@ -194,10 +199,22 @@ def _meeting_cell(meeting: dict) -> list:
     done = sum(1 for a in items if a.get("done"))
     flow.append(Paragraph(f"ACTION ITEM ({done}/{len(items)} selesai)", heading))
     for a in items:
-        mark = "&#9745;" if a.get("done") else "&#9744;"
+        mark = "[x]" if a.get("done") else "[ ]"  # font PDF bawaan tidak punya glyph kotak centang
         who = " ".join(f"({escape(x)})" for x in (a.get("assignee"), a.get("due")) if x)
         flow.append(Paragraph(f"{mark} {escape(a.get('task') or '')} {who}", body))
     return flow
+
+
+def generate_meeting_report(meeting: dict, generated_by: str) -> bytes:
+    """Notulen satu rapat. `meeting` sudah berisi `summary`."""
+    s = _styles(title_size=20)
+    return _build("Notulen Rapat Notulis", [
+        *_header(s, "Notulen Rapat", generated_by),
+        Spacer(1, 14),
+        *_meeting_cell(meeting, full=True),
+        Spacer(1, 16),
+        Paragraph("Dokumen ini dibuat otomatis oleh sistem Notulis.", s["footer"]),
+    ])
 
 
 def _analysis_flow(analysis: dict | None) -> list:

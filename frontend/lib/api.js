@@ -86,6 +86,7 @@ export const deleteMeeting = (id) => api(meeting(id), "DELETE");
 export const setKnowledgeBase = (id, enabled) => api(`${meeting(id)}/knowledge-base`, "POST", { enabled });
 export const shareMeetingWithTeam = (id, enabled) => api(`${meeting(id)}/share-team`, "POST", { enabled });
 // URL untuk <video> atau tautan unduh, bukan diambil sebagai JSON
+export const getMeetingExportUrl = (id) => `${API_BASE_URL}${meeting(id)}/export`;
 export const getRecordingUrl = (id) => `${API_BASE_URL}${meeting(id)}/recording`;
 // {answer, results}: answer satu paragraf dari potongan yang cocok (null kalau gagal atau kosong), results potongannya
 // {meeting_id, meeting_title, meeting_created_at, meeting_platform, kind, text, similarity}

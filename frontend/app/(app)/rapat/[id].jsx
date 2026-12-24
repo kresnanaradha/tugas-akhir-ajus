@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
-import { deleteMeeting, getJobStatus, getMeeting, getRecordingUrl, processMeeting, renameMeeting, shareMeetingWithTeam, stopJob } from "@/lib/api";
+import { deleteMeeting, getJobStatus, getMeeting, getMeetingExportUrl, getRecordingUrl, processMeeting, renameMeeting, shareMeetingWithTeam, stopJob } from "@/lib/api";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
 import { meetingStats } from "@/lib/transcript";
 import { BackLink } from "@/components/BackLink";
@@ -240,9 +240,17 @@ export default function MeetingDetailScreen() {
                   <Feather name="video" size={12} color={colors.inkSoft} />
                   <Text style={styles.platformBadgeLabel}>{PLATFORM_LABEL[meeting.platform] || meeting.platform}</Text>
                 </View>
+                {/* tombol-tombol rapat, rata kanan */}
+                <View style={[styles.badgeRow, { marginLeft: "auto" }]}>
+                {!isLive && !!meeting.summary && (
+                  <Pressable style={styles.smallButton} onPress={() => window.open(getMeetingExportUrl(meeting.id), "_blank")}>
+                    <Feather name="download" size={12} color={colors.ink} />
+                    <Text style={styles.smallButtonLabel}>Ekspor PDF</Text>
+                  </Pressable>
+                )}
                 {!isLive && !noRecording && user?.team_id && meeting.user_id === user.id && (
                   <Pressable
-                    style={[styles.smallButton, meeting.shared_with_team && styles.kbButtonOn, { marginLeft: "auto" }]}
+                    style={[styles.smallButton, meeting.shared_with_team && styles.kbButtonOn]}
                     onPress={handleToggleShareTeam}
                     disabled={sharingTeam}
                   >
@@ -254,13 +262,14 @@ export default function MeetingDetailScreen() {
                 )}
                 {!isLive && canEdit && (
                   <Pressable
-                    style={[styles.smallButton, !(!noRecording && user?.team_id && meeting.user_id === user?.id) && { marginLeft: "auto" }]}
+                    style={styles.smallButton}
                     onPress={() => setConfirmDelete(true)}
                   >
                     <Feather name="trash-2" size={12} color={colors.danger} />
                     <Text style={[styles.smallButtonLabel, { color: colors.danger }]}>Hapus Rapat</Text>
                   </Pressable>
                 )}
+                </View>
                 <ConfirmModal
                   visible={confirmDelete}
                   icon="trash-2"

@@ -1,4 +1,4 @@
-"""Ketiga ekspor PDF terbentuk dengan data palsu biasa (tanpa database).
+"""Semua ekspor PDF terbentuk dengan data palsu biasa (tanpa database).
 
 Jalankan: python -m tests.test_pdf   (dari backend/)"""
 from pipeline import report_pdf
@@ -19,4 +19,9 @@ assert report_pdf.generate_user_report(user, meetings, "User").startswith(b"%PDF
 analysis = {"about_a": "Rapat A membahas x.", "about_b": "Rapat B membahas y.", "similarities": [], "differences": ["beda"], "progress": [], "conclusion": "ok"}
 assert report_pdf.generate_comparison_report(meetings[0], meetings[1], "User", analysis).startswith(b"%PDF")
 assert report_pdf.generate_comparison_report(meetings[0], meetings[0], "User").startswith(b"%PDF")
+# notulen satu rapat: teks panjang tidak dipendekkan dan boleh lebih dari satu halaman
+panjang = {**meetings[0], "summary": {**meetings[0]["summary"], "executive_summary": "Pokok <pembahasan> & keputusan.\n\n" * 200}}
+notulen = report_pdf.generate_meeting_report(panjang, "User")
+assert notulen.startswith(b"%PDF") and notulen.count(b"/Type /Page\n") > 1
+assert len(report_pdf._meeting_cell(panjang, full=True)) > len(report_pdf._meeting_cell(panjang)) + 100
 print("ok")

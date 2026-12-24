@@ -8,7 +8,7 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, redirect, request, session
 
-from pipeline import artifacts, job_queue, knowledge_base, meetings_store, report_stats, storage
+from pipeline import artifacts, auth_store, job_queue, knowledge_base, meetings_store, report_pdf, report_stats, storage
 from pipeline.summarize import short_summary, summarize
 
 from . import common
@@ -56,6 +56,20 @@ def meeting_detail(meeting_id):
 
     record["can_edit"] = common.can_edit_meeting(record)  # frontend menyembunyikan tombol ubah untuk penonton
     return jsonify(record)
+
+
+@bp.get("/meetings/<meeting_id>/export")
+@login_required
+def export_meeting(meeting_id):
+    """Notulen rapat sebagai PDF, untuk siapa pun yang boleh melihat rapatnya."""
+    record, error = common.load_meeting(meeting_id)
+    if error:
+        return error
+    record["summary"] = artifacts.load_summary(meeting_id) if record["recording"] else None
+    if not record["summary"]:
+        return jsonify({"error": "Rapat ini belum punya ringkasan"}), 409
+    user = auth_store.get_user(session["user_id"])
+    return common.pdf(report_pdf.generate_meeting_report(record, user["name"]), "notulis-notulen-rapat.pdf")
 
 
 _MAX_TITLE = 120

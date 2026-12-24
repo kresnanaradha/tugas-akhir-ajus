@@ -2,7 +2,7 @@
 
 Jalankan: python -m tests.test_keamanan   (dari backend/)"""
 import app as server
-from pipeline import auth_store, billing_store, join_queue, team_store, xendit_client
+from pipeline import artifacts, auth_store, billing_store, join_queue, meetings_store, team_store, xendit_client
 from routes import billing, common
 
 
@@ -72,4 +72,13 @@ def _down(plan_id):
 billing.get_saved_card = _down
 sub["cancel_at_period_end"] = False
 assert owner.get("/billing/card").get_json() == {"card": None}  # Xendit mati tidak merusak halaman Billing
+# ekspor notulen: pemilik dapat PDF, orang lain 404, rapat tanpa ringkasan 409
+meetings_store.get_meeting = lambda mid: {"id": mid, "user_id": "owner", "recording": "r.webm", "title": "Rapat", "platform": "zoom",
+                                          "created_at": "2026-10-01T10:00:00", "duration_minutes": 3.0, "shared_with_team": False}
+artifacts.load_summary = lambda mid: {"short_summary": "Singkat."} if mid == "m1" else None
+pdf = owner.get("/meetings/m1/export")
+assert pdf.status_code == 200 and pdf.data.startswith(b"%PDF")
+assert owner.get("/meetings/m2/export").status_code == 409
+users["asing"] = {"id": "asing", "email": "x@y.co", "name": "X", "team_id": None, "team_role": None}
+assert client_as("asing").get("/meetings/m1/export").status_code == 404
 print("ok")

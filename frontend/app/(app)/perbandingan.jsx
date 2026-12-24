@@ -50,8 +50,9 @@ export default function PerbandinganScreen() {
       .then((data) => {
         const rows = comparable(data.map((m) => ({ ...m, ...formatMeetingDate(m.created_at) })));
         setMeetings(rows);
-        setLeftId(rows[0]?.id ?? null);
-        setRightId(rows[1]?.id ?? null);
+        // daftar terbaru dulu, sedangkan "perkembangan" dibaca dari A ke B: A yang lebih lama
+        setLeftId(rows[1]?.id ?? null);
+        setRightId(rows[0]?.id ?? null);
         setStatus("done");
       })
       .catch(() => setStatus("error"));

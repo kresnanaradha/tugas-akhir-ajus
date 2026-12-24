@@ -92,7 +92,7 @@ def meeting_recording(meeting_id):
         return jsonify({"error": "Recording not available yet"}), 404
     if storage.head(record["recording"]) is None:
         return jsonify({"error": "Recording file not found"}), 404
-    return redirect(storage.presigned_url(record["recording"]))
+    return redirect(storage.presigned_url(record["recording"], download=True))
 
 
 @bp.post("/meetings/<meeting_id>/transcript")

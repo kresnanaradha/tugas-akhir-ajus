@@ -47,8 +47,11 @@ def head(key: str) -> dict | None:
     return {"size": resp["ContentLength"]}
 
 
-def presigned_url(key: str, expires_in: int = 3600) -> str:
-    return _get_client().generate_presigned_url("get_object", Params={"Bucket": _bucket(), "Key": key}, ExpiresIn=expires_in)
+def presigned_url(key: str, expires_in: int = 3600, download: bool = False) -> str:
+    params = {"Bucket": _bucket(), "Key": key}
+    if download:
+        params["ResponseContentDisposition"] = "attachment"
+    return _get_client().generate_presigned_url("get_object", Params=params, ExpiresIn=expires_in)
 
 
 _CONTENT_TYPES = {

@@ -36,7 +36,7 @@ export function TranskripTab({ meeting, videoRef, currentTime, setCurrentTime, s
         </View>
 
         <View style={styles.transcriptCol}>
-          {meeting.segments ? (
+          {meeting.segments?.length ? (
             <ScrollView style={styles.transcriptScroll}>
               {meeting.segments.map((seg, i) => {
                 const active = seg.start != null && currentTime >= seg.start && currentTime < seg.end;
@@ -60,7 +60,7 @@ export function TranskripTab({ meeting, videoRef, currentTime, setCurrentTime, s
               <Text style={styles.plainTranscript}>{meeting.fixed_transcript || meeting.transcript}</Text>
             </ScrollView>
           ) : (
-            <Text style={styles.errorText}>{meeting.transcript_error ? `Transkrip gagal: ${meeting.transcript_error}.` : "Tidak ada percakapan yang terdeteksi dalam rekaman ini."}</Text>
+            <Text style={styles.errorText}>{meeting.status === "failed" ? "Transkrip gagal dibuat." : "Tidak ada percakapan yang terdeteksi dalam rekaman ini."}</Text>
           )}
         </View>
       </View>

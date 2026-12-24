@@ -18,7 +18,7 @@ from pipeline import artifacts, db, join_queue, mailer, storage  # noqa: E402
 
 storage._get_client = lambda: None
 storage.head = lambda key: None
-storage.presigned_url = lambda key: "https://r2.example/x"
+storage.presigned_url = lambda key, **_: "https://r2.example/x"
 storage.delete_prefix = lambda *a, **k: None
 storage.delete_object = lambda *a, **k: None
 for name in ("load_transcript", "load_fixed_transcript", "load_summary", "load_segments"):

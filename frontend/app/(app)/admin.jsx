@@ -3,6 +3,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PageHeader } from "@/components/PageHeader";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getAdminExportUrl, getAdminStats } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -56,17 +57,18 @@ export default function AdminScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={styles.eyebrow}>SUPER ADMIN</Text>
-            <Text style={styles.title}>Statistik</Text>
-            <Text style={styles.description}>Statistik penggunaan, biaya, dan pendapatan seluruh sistem Notulis.</Text>
-          </View>
-          <Pressable style={styles.exportButton} onPress={() => window.open(getAdminExportUrl(), "_blank")}>
-            <Feather name="download" size={14} color={colors.ink} />
-            <Text style={styles.exportButtonLabel}>Export Laporan (PDF)</Text>
-          </Pressable>
-        </View>
+        <PageHeader
+          here="Statistik"
+          action={
+            <Pressable style={styles.exportButton} onPress={() => window.open(getAdminExportUrl(), "_blank")}>
+              <Feather name="download" size={14} color={colors.ink} />
+              <Text style={styles.exportButtonLabel}>Export Laporan (PDF)</Text>
+            </Pressable>
+          }
+        >
+          <Text style={styles.title}>Statistik</Text>
+          <Text style={styles.description}>Statistik penggunaan, biaya, dan pendapatan seluruh sistem Notulis.</Text>
+        </PageHeader>
 
         {status === "loading" && (
           <View style={styles.stateBox}>
@@ -186,12 +188,10 @@ export default function AdminScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
-  eyebrow: { ...type.eyebrow, color: colors.inkFaint },
-  title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
+  title: { ...type.h1, fontSize: 24, color: colors.ink },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 60 * 8 },
 
   exportButton: {

@@ -11,7 +11,7 @@ export function HorizontalBarChart({ data, labelWidth = 56, unit = "", fill = fa
         <View key={d.label} style={styles.row}>
           <Text style={[styles.label, { width: labelWidth }]} numberOfLines={1}>{d.label}</Text>
           <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.max(2, (d.value / max) * 100)}%`, backgroundColor: d.color }]} />
+            <View style={[styles.fill, { width: d.value ? `${Math.max(2, (d.value / max) * 100)}%` : 0, backgroundColor: d.color }]} />
           </View>
           <Text style={[styles.value, unit && { width: 70 }]}>{d.value}{unit ? ` ${unit}` : ""}</Text>
         </View>

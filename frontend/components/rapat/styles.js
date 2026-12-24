@@ -4,7 +4,7 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
   stateBox: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xxl },

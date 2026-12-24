@@ -1,20 +1,26 @@
 import io
 from datetime import datetime
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors as pdf_colors
+from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 _PLATFORM_LABEL = {"google_meet": "Google Meet", "zoom": "Zoom", "upload": "Upload"}
+_STATUS_LABEL = {"joining": "Bergabung", "recording": "Merekam", "stopping": "Berhenti", "processing": "Diproses", "completed": "Selesai", "failed": "Gagal", "limited": "Belum diproses"}
+_MONTHS = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
+_LOGO = str(Path(__file__).with_name("logo.png"))
 
 _INK = pdf_colors.HexColor("#1B1F2B")
 _INK_SOFT = pdf_colors.HexColor("#4A5064")
 _BORDER = pdf_colors.HexColor("#ECE8DC")
 _SURFACE_SUNKEN = pdf_colors.HexColor("#F1EEE4")
 _GOLD_DEEP = pdf_colors.HexColor("#8A6416")
+_GOLD = pdf_colors.HexColor("#E3B54A")
 
 
 def _format_idr(n: int) -> str:
@@ -46,34 +52,63 @@ def _table_style(header: bool = True) -> TableStyle:
     return TableStyle(style)
 
 
-def _styles(title_size: int = 22) -> dict:
-    base = getSampleStyleSheet()
+def _tanggal(d: datetime) -> str:
+    return f"{d.day} {_MONTHS[d.month - 1]} {d.year}"
+
+
+def _durasi(minutes) -> str:
+    return f"{minutes:.0f} menit" if minutes else "-"
+
+
+def _styles() -> dict:
+    body = ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=15, textColor=_INK, spaceAfter=4)
     return {
-        "title": ParagraphStyle("NotulisTitle", parent=base["Title"], fontSize=title_size, textColor=_INK, spaceAfter=2),
-        "subtitle": ParagraphStyle("NotulisSubtitle", parent=base["Normal"], fontSize=10, textColor=_INK_SOFT),
+        "body": body,
+        "cell": ParagraphStyle("cell", parent=body, fontSize=9, leading=12, spaceAfter=0),
+        "bullet": ParagraphStyle("bullet", parent=body, leftIndent=18, bulletIndent=4, spaceAfter=3),
+        "brand": ParagraphStyle("brand", parent=body, fontName="Helvetica-Bold", fontSize=22, leading=26),
+        "stamp": ParagraphStyle("stamp", parent=body, fontSize=8.5, leading=12, textColor=_INK_SOFT, alignment=TA_RIGHT),
+        "title": ParagraphStyle("title", parent=body, fontName="Helvetica-Bold", fontSize=17, leading=22, spaceAfter=8),
         "section": ParagraphStyle(
-            "NotulisSection", parent=base["Heading2"], fontSize=13, textColor=_GOLD_DEEP, spaceBefore=18, spaceAfter=8
+            "section", parent=body, fontName="Helvetica-Bold", fontSize=11.5, textColor=_GOLD_DEEP, spaceBefore=18, spaceAfter=12,
+            backColor=_SURFACE_SUNKEN, borderPadding=(5, 8, 5), leftIndent=2, rightIndent=2, keepWithNext=1,
         ),
-        "footer": ParagraphStyle("NotulisFooter", parent=base["Normal"], fontSize=8, textColor=_INK_SOFT),
     }
 
 
-def _header(styles: dict, subtitle: str, generated_by: str) -> list:
+def _header(s: dict, kind: str, generated_by: str, width=17 * cm) -> list:
     now = datetime.now()
-    month = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()[now.month - 1]
-    stamp = f"Dibuat: {now.day} {month} {now.year}, {now:%H:%M} WITA &nbsp;&middot;&nbsp; Oleh: {escape(generated_by)}"
+    stamp = f'<font size="12" color="#1B1F2B"><b>{kind}</b></font><br/>Dibuat {_tanggal(now)}, {now:%H:%M} WITA<br/>oleh {escape(generated_by)}'
     return [
-        Paragraph("NOTULIS", styles["title"]),
-        Paragraph(subtitle, styles["subtitle"]),
-        Paragraph(stamp, styles["subtitle"]),
+        Table(
+            [[Image(_LOGO, 1.3 * cm, 1.3 * cm), Paragraph("Notulis", s["brand"]), Paragraph(stamp, s["stamp"])]],
+            colWidths=[1.6 * cm, 5 * cm, width - 6.6 * cm],
+            style=TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                ("LINEBELOW", (0, 0), (-1, 0), 2, _GOLD),
+            ]),
+        ),
+        Spacer(1, 12),
     ]
+
+
+def _footer(canvas, doc):
+    canvas.saveState()
+    canvas.setFont("Helvetica", 8)
+    canvas.setFillColor(_INK_SOFT)
+    canvas.drawString(doc.leftMargin, 1.1 * cm, "Dokumen ini dibuat otomatis oleh sistem Notulis.")
+    canvas.drawRightString(doc.pagesize[0] - doc.rightMargin, 1.1 * cm, f"Halaman {doc.page}")
+    canvas.restoreState()
 
 
 def _build(title: str, elements: list, margin=2 * cm) -> bytes:
     buf = io.BytesIO()
     SimpleDocTemplate(
-        buf, pagesize=A4, topMargin=2 * cm, bottomMargin=2 * cm, leftMargin=margin, rightMargin=margin, title=title
-    ).build(elements)
+        buf, pagesize=A4, topMargin=1.5 * cm, bottomMargin=2 * cm, leftMargin=margin, rightMargin=margin, title=title
+    ).build(elements, onFirstPage=_footer, onLaterPages=_footer)
     return buf.getvalue()
 
 
@@ -86,9 +121,9 @@ def _detail_table(meetings: list[dict]) -> Table:
     cell = ParagraphStyle("cell", fontSize=8.5, textColor=_INK)
     rows = [["Judul", "Platform", "Tanggal", "Durasi", "Status"]]
     for m in meetings:
-        duration = f"{m['duration_minutes']:.1f} mnt" if m.get("duration_minutes") else "-"
-        rows.append([Paragraph(escape(m["title"]), cell), _PLATFORM_LABEL.get(m["platform"], m["platform"]), m["created_at"][:10], duration, m["status"]])
-    return Table(rows, colWidths=[6.5 * cm, 3 * cm, 3 * cm, 2.5 * cm, 2 * cm], repeatRows=1, style=_table_style())
+        status = _STATUS_LABEL.get(m["status"], m["status"])
+        rows.append([Paragraph(escape(m["title"]), cell), _PLATFORM_LABEL.get(m["platform"], m["platform"]), f"{datetime.fromisoformat(m['created_at']):%d/%m/%Y}", _durasi(m.get("duration_minutes")), status])
+    return Table(rows, colWidths=[6 * cm, 2.8 * cm, 2.8 * cm, 2.4 * cm, 3 * cm], repeatRows=1, style=_table_style())
 
 
 def generate_report(stats: dict, meetings: list[dict], generated_by: str) -> bytes:
@@ -111,16 +146,13 @@ def generate_report(stats: dict, meetings: list[dict], generated_by: str) -> byt
         style=_table_style(header=False),
     )
     return _build("Laporan Sistem Notulis", [
-        *_header(s, "Laporan Sistem: Rapat, Pengguna, dan Biaya Operasional", generated_by),
-        Spacer(1, 4),
+        *_header(s, "LAPORAN SISTEM", generated_by),
         Paragraph("Ringkasan Eksekutif", s["section"]),
         summary,
         Paragraph("Volume Rapat", s["section"]),
         _volume_table(m),
         Paragraph("Detail Rapat", s["section"]),
         _detail_table(meetings),
-        Spacer(1, 16),
-        Paragraph("Dokumen ini dibuat otomatis oleh sistem Notulis.", s["footer"]),
     ])
 
 
@@ -140,20 +172,17 @@ def generate_user_report(stats: dict, meetings: list[dict], generated_by: str) -
         style=_table_style(header=False),
     )
     return _build("Laporan Rapat Notulis", [
-        *_header(s, "Laporan Rapat", generated_by),
-        Spacer(1, 4),
+        *_header(s, "LAPORAN RAPAT", generated_by),
         Paragraph("Ringkasan", s["section"]),
         summary,
         Paragraph("Volume Rapat", s["section"]),
         _volume_table(m),
         Paragraph("Detail Rapat", s["section"]),
         _detail_table(meetings),
-        Spacer(1, 16),
-        Paragraph("Dokumen ini dibuat otomatis oleh sistem Notulis.", s["footer"]),
     ])
 
 
-def _meeting_cell(meeting: dict, full: bool = False) -> list:
+def _meeting_cell(meeting: dict) -> list:
     title = ParagraphStyle("cellTitle", fontSize=12, textColor=_INK, fontName="Helvetica-Bold", spaceAfter=2)
     meta = ParagraphStyle("cellMeta", fontSize=8, textColor=_INK_SOFT, spaceAfter=10)
     heading = ParagraphStyle("cellHeading", fontSize=9, textColor=_GOLD_DEEP, fontName="Helvetica-Bold", spaceBefore=10, spaceAfter=4)
@@ -161,11 +190,11 @@ def _meeting_cell(meeting: dict, full: bool = False) -> list:
 
     summary = meeting.get("summary") or {}
     platform = _PLATFORM_LABEL.get(meeting["platform"], meeting["platform"])
-    duration = f"{meeting['duration_minutes']:.1f} mnt" if meeting.get("duration_minutes") else "-"
+    date = _tanggal(datetime.fromisoformat(meeting["created_at"]))
 
     flow = [
         Paragraph(escape(meeting["title"]), title),
-        Paragraph(f"{platform} &middot; {escape(meeting['created_at'][:10])} &middot; {duration}", meta),
+        Paragraph(f"{platform} &middot; {date} &middot; {_durasi(meeting.get('duration_minutes'))}", meta),
     ]
     if not summary:
         return flow + [Paragraph("Rapat ini belum punya ringkasan.", body)]
@@ -175,13 +204,10 @@ def _meeting_cell(meeting: dict, full: bool = False) -> list:
     flow.append(Paragraph(escape(", ".join(topics)) or "&ndash;", body))
 
     text = (summary.get("short_summary") or summary.get("executive_summary") or "").strip()
-    if not full and len(text) > 500:
+    if len(text) > 500:
         text = text[:500].rsplit(" ", 1)[0] + "..."
     flow.append(Paragraph("RINGKASAN", heading))
     flow.append(Paragraph(escape(text) or "&ndash;", body))
-    if full and summary.get("short_summary") and summary.get("executive_summary"):
-        flow.append(Paragraph("POKOK PEMBAHASAN RAPAT", heading))
-        flow += [Paragraph(escape(line), body) for line in summary["executive_summary"].split("\n") if line.strip()]
 
     decisions = summary.get("key_decisions") or []
     flow.append(Paragraph(f"KEPUTUSAN UTAMA ({len(decisions)})", heading))
@@ -197,15 +223,67 @@ def _meeting_cell(meeting: dict, full: bool = False) -> list:
     return flow
 
 
+def _lines(text: str, style) -> list:
+    return [Paragraph(escape(line), style) for line in text.split("\n") if line.strip()]
+
+
+def _points(items: list, style, empty: str, numbered: bool = False) -> list:
+    if not items:
+        return [Paragraph(empty, style)]
+    return [Paragraph(escape(x), style, bulletText=f"{i}." if numbered else "\u2022") for i, x in enumerate(items, 1)]
+
+
+def _action_table(items: list, cell) -> Table:
+    rows = [["No", "Tugas", "Penanggung Jawab", "Tenggat", "Status"]]
+    for i, a in enumerate(items, 1):
+        values = [a.get("task"), a.get("assignee"), a.get("due")]
+        rows.append([str(i), *[Paragraph(escape(v or "-"), cell) for v in values], "Selesai" if a.get("done") else "Belum"])
+    return Table(rows, colWidths=[1 * cm, 7.8 * cm, 3.7 * cm, 2.5 * cm, 2 * cm], repeatRows=1, style=_table_style())
+
+
 def generate_meeting_report(meeting: dict, generated_by: str) -> bytes:
-    s = _styles(title_size=20)
-    return _build("Notulen Rapat Notulis", [
-        *_header(s, "Notulen Rapat", generated_by),
-        Spacer(1, 14),
-        *_meeting_cell(meeting, full=True),
-        Spacer(1, 16),
-        Paragraph("Dokumen ini dibuat otomatis oleh sistem Notulis.", s["footer"]),
-    ])
+    s = _styles()
+    body, section = s["body"], s["section"]
+    created = datetime.fromisoformat(meeting["created_at"])
+    info = Table(
+        [
+            ["Platform", "Tanggal", "Waktu", "Durasi"],
+            [_PLATFORM_LABEL.get(meeting["platform"], meeting["platform"]), _tanggal(created), f"{created:%H:%M} WITA", _durasi(meeting.get("duration_minutes"))],
+        ],
+        colWidths=[4.25 * cm] * 4,
+        style=TableStyle([
+            ("FONTSIZE", (0, 0), (-1, 0), 8),
+            ("TEXTCOLOR", (0, 0), (-1, 0), _INK_SOFT),
+            ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+            ("TEXTCOLOR", (0, 1), (-1, 1), _INK),
+            ("BOX", (0, 0), (-1, -1), 0.8, _BORDER),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("TOPPADDING", (0, 0), (-1, 0), 7),
+            ("BOTTOMPADDING", (0, 1), (-1, 1), 8),
+        ]),
+    )
+    flow = [*_header(s, "NOTULEN RAPAT", generated_by), Paragraph(escape(meeting["title"]), s["title"]), info]
+
+    summary = meeting.get("summary") or {}
+    if not summary:
+        return _build("Notulen Rapat Notulis", flow + [Spacer(1, 12), Paragraph("Rapat ini belum punya ringkasan.", body)])
+
+    long = (summary.get("executive_summary") or "").strip()
+    short = (summary.get("short_summary") or long).strip()
+    flow += [Paragraph("Ringkasan", section), *_lines(short or "-", body)]
+    if long and long != short:
+        flow += [Paragraph("Pokok Pembahasan", section), *_lines(long, body)]
+    items = summary.get("action_items") or []
+    done = sum(1 for a in items if a.get("done"))
+    flow += [
+        Paragraph("Topik Dibahas", section),
+        *_points(summary.get("topics_discussed") or [], s["bullet"], "Tidak ada topik yang tercatat."),
+        Paragraph("Keputusan Utama", section),
+        *_points(summary.get("key_decisions") or [], s["bullet"], "Tidak ada keputusan yang tercatat.", numbered=True),
+        Paragraph(f"Action Item ({done} dari {len(items)} selesai)" if items else "Action Item", section),
+        _action_table(items, s["cell"]) if items else Paragraph("Tidak ada action item.", body),
+    ]
+    return _build("Notulen Rapat Notulis", flow)
 
 
 def _analysis_flow(analysis: dict | None) -> list:
@@ -228,7 +306,7 @@ def _analysis_flow(analysis: dict | None) -> list:
 
 
 def generate_comparison_report(meeting_a: dict, meeting_b: dict, generated_by: str, analysis: dict | None = None) -> bytes:
-    s = _styles(title_size=20)
+    s = _styles()
     box = ("BOX", (0, 0), (0, 0), 1, _BORDER), ("BOX", (1, 0), (1, 0), 1, _BORDER)
     pad = [(side, (0, 0), (-1, -1), 10) for side in ("LEFTPADDING", "RIGHTPADDING", "TOPPADDING", "BOTTOMPADDING")]
     side_by_side = Table(
@@ -238,10 +316,8 @@ def generate_comparison_report(meeting_a: dict, meeting_b: dict, generated_by: s
         splitInRow=1,
     )
     return _build("Perbandingan Rapat Notulis", [
-        *_header(s, "Perbandingan Rapat", generated_by),
-        Spacer(1, 14),
+        *_header(s, "PERBANDINGAN RAPAT", generated_by, width=18 * cm),
         side_by_side,
         Spacer(1, 16),
         *_analysis_flow(analysis),
-        Paragraph("Dokumen ini dibuat otomatis oleh sistem Notulis.", s["footer"]),
     ], margin=1.5 * cm)

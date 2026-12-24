@@ -8,32 +8,39 @@ import { getBillingStatus, logout as apiLogout } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { initialsOf } from "@/lib/format";
 
+const SETTINGS = { href: "/pengaturan", label: "Pengaturan", icon: "settings" };
 const NAV_GROUPS = [
+  { items: [{ href: "/dashboard", label: "Dashboard", icon: "home" }] },
   {
-    label: "Utama",
+    label: "Rapat",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: "home" },
-      { href: "/rapat", label: "Rapat", icon: "mic" },
+      { href: "/rapat", label: "Daftar Rapat", icon: "mic" },
+      { href: "/knowledge-base", label: "Knowledge Base", icon: "search" },
     ],
   },
   {
     label: "Analisis",
     items: [
-      { href: "/knowledge-base", label: "Knowledge Base", icon: "search" },
       { href: "/perbandingan", label: "Perbandingan", icon: "shuffle" },
       { href: "/laporan", label: "Laporan", icon: "bar-chart-2" },
     ],
   },
-  { label: "Kolaborasi", items: [{ href: "/team", label: "Team", icon: "users" }] },
+  {
+    label: "Akun",
+    items: [{ href: "/team", label: "Team", icon: "users" }, { href: "/billing", label: "Billing", icon: "credit-card" }, SETTINGS],
+  },
 ];
-const ADMIN_GROUP = {
-  label: "Sistem",
-  items: [
-    { href: "/admin", label: "Statistik", icon: "shield" },
-    { href: "/bot", label: "Bot Perekam", icon: "cpu" },
-    { href: "/pengguna", label: "Manajemen Pengguna", icon: "user-check" },
-  ],
-};
+const ADMIN_GROUPS = [
+  {
+    label: "Sistem",
+    items: [
+      { href: "/admin", label: "Statistik", icon: "shield" },
+      { href: "/bot", label: "Bot Perekam", icon: "cpu" },
+      { href: "/pengguna", label: "Manajemen Pengguna", icon: "user-check" },
+    ],
+  },
+  { label: "Akun", items: [SETTINGS] },
+];
 
 const isActive = (pathname, href) => pathname === href || pathname.startsWith(href + "/");
 
@@ -56,7 +63,7 @@ function PlanCard({ pathname }) {
   const quota = sub.weekly_quota;
   const exhausted = quota && quota.remaining < 0.5;
   return (
-    <View style={styles.planCard}>
+    <View testID="label" style={styles.planCard}>
       <Text style={styles.planEyebrow}>Plan Anda</Text>
       <Text style={styles.planName}>{(PLAN_LABEL[sub.plan] || sub.plan).toUpperCase()}</Text>
       {quota ? (
@@ -89,11 +96,11 @@ function PlanCard({ pathname }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ style, testID }) {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
   const isAdmin = user?.role === "super_admin";
-  const groups = isAdmin ? [ADMIN_GROUP] : NAV_GROUPS;
+  const groups = isAdmin ? ADMIN_GROUPS : NAV_GROUPS;
 
   function handleLogout() {
     apiLogout().catch(() => {});
@@ -102,16 +109,16 @@ export function Sidebar() {
   }
 
   return (
-    <View style={styles.sidebar}>
+    <View testID={testID} style={[styles.sidebar, style]}>
       <View>
         <View style={styles.brand} accessibilityLabel="Notulis" accessible>
           <Image source={require("@/assets/images/logo.png")} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.brandLabel}>otulis</Text>
+          <Text testID="label" style={styles.brandLabel}>otulis</Text>
         </View>
 
         {groups.map((group) => (
-          <View key={group.label} style={styles.group}>
-            <Text style={styles.sectionLabel}>{group.label}</Text>
+          <View key={group.items[0].href} style={styles.group}>
+            {group.label && <Text testID="label" style={styles.sectionLabel}>{group.label}</Text>}
             <View style={styles.navList}>
               {group.items.map((item) => {
                 const active = isActive(pathname, item.href);
@@ -119,7 +126,7 @@ export function Sidebar() {
                   <Link key={item.href} href={item.href} asChild>
                     <Pressable style={StyleSheet.flatten([styles.navItem, active && styles.navItemActive])}>
                       <Feather name={item.icon} size={17} color={active ? colors.ink : colors.inkSoft} />
-                      <Text style={StyleSheet.flatten([styles.navLabel, active && styles.navLabelActive])}>{item.label}</Text>
+                      <Text testID="label" style={StyleSheet.flatten([styles.navLabel, active && styles.navLabelActive])}>{item.label}</Text>
                     </Pressable>
                   </Link>
                 );
@@ -131,29 +138,11 @@ export function Sidebar() {
 
       <View style={styles.footer}>
         {!isAdmin && <PlanCard pathname={pathname} />}
-        <Link href="/pengaturan" asChild>
-          <Pressable style={StyleSheet.flatten([styles.navItem, isActive(pathname, "/pengaturan") && styles.navItemActive])}>
-            <Feather name="settings" size={17} color={isActive(pathname, "/pengaturan") ? colors.ink : colors.inkSoft} />
-            <Text
-              style={StyleSheet.flatten([styles.navLabel, isActive(pathname, "/pengaturan") && styles.navLabelActive])}
-            >
-              Pengaturan
-            </Text>
-          </Pressable>
-        </Link>
-        {!isAdmin && (
-          <Link href="/billing" asChild>
-            <Pressable style={StyleSheet.flatten([styles.navItem, isActive(pathname, "/billing") && styles.navItemActive])}>
-              <Feather name="credit-card" size={17} color={isActive(pathname, "/billing") ? colors.ink : colors.inkSoft} />
-              <Text style={StyleSheet.flatten([styles.navLabel, isActive(pathname, "/billing") && styles.navLabelActive])}>Billing</Text>
-            </Pressable>
-          </Link>
-        )}
         <View style={styles.userRow}>
           <View style={styles.avatar}>
             <Text style={styles.avatarLabel}>{initialsOf(user?.name)}</Text>
           </View>
-          <View style={{ flex: 1 }}>
+          <View testID="label" style={{ flex: 1 }}>
             <Text style={styles.userName}>{user?.name}</Text>
             <Text style={styles.userRole}>{user?.role === "super_admin" ? "Super Admin" : "User"}</Text>
           </View>
@@ -176,7 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     justifyContent: "space-between",
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 2, marginBottom: spacing.xl, paddingHorizontal: spacing.xs },
+  brand: { flexDirection: "row", alignItems: "center", gap: 2, marginBottom: spacing.xl, paddingHorizontal: spacing.sm },
   logo: { width: 26, height: 26 },
   brandLabel: { ...type.h1, color: colors.ink },
   sectionLabel: {

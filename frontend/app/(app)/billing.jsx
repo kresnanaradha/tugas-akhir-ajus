@@ -1,52 +1,29 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
-import { colors, radius, shadow, spacing, type } from "@/constants/theme";
+import { PageHeader } from "@/components/PageHeader";
+import { card as cardStyle, colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { cancelPendingCheckout, cancelSubscription, getBillingStatus, getSavedCard, getTransactions, startCheckout } from "@/lib/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { XenditForm } from "@/components/XenditForm";
 
 const PLANS = [
-  {
-    key: "free",
-    name: "Free",
-    icon: "user",
-    price: "Rp0",
-    billing: "selamanya",
-    tagline: "Untuk eksplorasi sendiri.",
-    features: [
-      "Maks. 5 rapat / bulan",
-      "Rekaman tanpa batas, 60 menit / minggu diproses AI",
-      "Transkripsi & ringkasan AI otomatis",
-      "1 pengguna",
-    ],
-  },
-  {
-    key: "pro",
-    name: "Pro",
-    icon: "zap",
-    price: "Rp99rb",
-    billing: "/ bulan / pengguna",
-    tagline: "Untuk individu yang rutin rapat.",
-    features: [
-      "Rapat & durasi rekaman tanpa batas",
-      "Video + transkrip tersinkron, editor transkrip",
-      "Knowledge Base pencarian semantik",
-      "1 pengguna",
-    ],
-    highlighted: true,
-  },
-  {
-    key: "team",
-    name: "Team",
-    icon: "users",
-    price: "Rp299rb",
-    billing: "/ bulan, tanpa batas anggota",
-    tagline: "Untuk tim yang berbagi hasil rapat.",
-    features: ["Semua fitur Pro", "Multi-pengguna, peran Admin & Member", "Laporan aktivitas tim"],
-  },
+  { key: "free", name: "Free", icon: "user", price: "Gratis", note: "selamanya", tagline: "Untuk eksplorasi sendiri." },
+  { key: "pro", name: "Pro", icon: "zap", price: "99rb", note: "per pengguna", tagline: "Untuk individu yang rutin rapat.", highlighted: true },
+  { key: "team", name: "Team", icon: "users", price: "299rb", note: "untuk seluruh team", tagline: "Untuk tim yang berbagi hasil rapat." },
+];
+
+const ROWS = [
+  [["5 rapat per bulan", "Rapat tanpa batas", "Rapat tanpa batas"]],
+  [["60 menit AI per minggu", "AI tanpa batas", "AI tanpa batas"]],
+  [["1 pengguna", "1 pengguna", "Anggota tanpa batas"]],
+  ["Transkrip & ringkasan otomatis"],
+  ["Editor transkrip & video"],
+  ["Knowledge Base", 1],
+  ["Berbagi rapat dengan team", 2],
+  ["Peran & laporan team", 2],
 ];
 
 const STATUS_LABEL = {
@@ -69,6 +46,7 @@ export default function BillingScreen() {
   const [confirmDowngradeOpen, setConfirmDowngradeOpen] = useState(false);
   const [sdkKey, setSdkKey] = useState(null);
   const router = useRouter();
+  const sempit = useWindowDimensions().width < 1100;
 
   function loadStatus() {
     getBillingStatus()
@@ -136,9 +114,10 @@ export default function BillingScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <Text style={styles.eyebrow}>MENU</Text>
-        <Text style={styles.title}>Billing</Text>
-        <Text style={styles.description}>Paket langganan dan pembayaran.</Text>
+        <PageHeader here="Billing">
+          <Text style={styles.title}>Billing</Text>
+          <Text style={styles.description}>Paket langganan dan pembayaran.</Text>
+        </PageHeader>
 
         <Text style={styles.sectionTitle}>Paket Langganan</Text>
         {!!loadError && <Text style={styles.errorText}>{loadError}</Text>}
@@ -176,35 +155,45 @@ export default function BillingScreen() {
           </View>
         )}
 
-        <View style={styles.planRow}>
-          {PLANS.map((plan) => {
+        <View style={[styles.planRow, sempit && { flexDirection: "column" }]}>
+          {PLANS.map((plan, n) => {
             const isCurrent = plan.key === currentPlan;
             const isLoadingThis = pendingPlan === plan.key;
             return (
-              <View key={plan.key} style={[styles.planCard, plan.highlighted && styles.planCardHighlighted]}>
-                {plan.highlighted && (
-                  <View style={styles.popularBadge}>
-                    <Text style={styles.popularBadgeLabel}>Paling Populer</Text>
+              <View key={plan.key} style={[styles.planCard, !sempit && { flex: 1 }, plan.highlighted && styles.planCardHighlighted]}>
+                <View style={styles.planTop}>
+                  <View style={[styles.planIconWrap, { width: 48, height: 48 }]}>
+                    <Feather name={plan.icon} size={22} color={colors.goldDeep} />
                   </View>
-                )}
-                <View style={styles.planIconWrap}>
-                  <Feather name={plan.icon} size={18} color={colors.goldDeep} />
+                  {plan.highlighted && (
+                    <View style={styles.popularBadge}>
+                      <Text style={styles.popularBadgeLabel}>Paling Populer</Text>
+                    </View>
+                  )}
                 </View>
                 <View style={styles.planHeading}>
                   <Text style={styles.planName}>{plan.name}</Text>
-                  <Text style={styles.planTagline}>{plan.tagline}</Text>
+                  <Text style={[styles.planTagline, !sempit && { minHeight: 34 }]}>{plan.tagline}</Text>
                 </View>
 
-                <View style={styles.priceRow}>
-                  <Text style={styles.price}>{plan.price}</Text>
-                  <Text style={styles.priceBilling}>{plan.billing}</Text>
+                <View>
+                  <View style={styles.priceRow}>
+                    {plan.key !== "free" && <Text style={styles.priceCurrency}>Rp</Text>}
+                    <Text style={styles.price}>{plan.price}</Text>
+                    {plan.key !== "free" && <Text style={styles.pricePer}>/bulan</Text>}
+                  </View>
+                  <Text style={styles.priceNote}>{plan.note}</Text>
                 </View>
 
                 <View style={styles.featureList}>
-                  {plan.features.map((feature) => (
-                    <View key={feature} style={styles.featureRow}>
-                      <Feather name="check" size={14} color={colors.success} />
-                      <Text style={styles.featureLabel}>{feature}</Text>
+                  {ROWS.map(([label, from = 0], i) => (
+                    <View key={i} style={styles.featureRow}>
+                      <View style={[styles.featureCheck, n < from && { backgroundColor: "transparent" }]}>
+                        <Feather name={n < from ? "x" : "check"} size={12} color={n < from ? colors.inkFaint : colors.goldDeep} />
+                      </View>
+                      <Text style={[styles.featureLabel, n < from && { color: colors.inkFaint }]}>
+                        {Array.isArray(label) ? label[n] : label}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -311,11 +300,10 @@ export default function BillingScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.sm, width: "100%" },
-  eyebrow: { ...type.eyebrow, color: colors.inkFaint },
-  title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
-  description: { ...type.body, color: colors.inkSoft, marginTop: 2, marginBottom: spacing.md },
+  title: { ...type.h1, fontSize: 24, color: colors.ink },
+  description: { ...type.body, color: colors.inkSoft, marginTop: 2 },
   sectionTitle: { ...type.h2, color: colors.ink, marginBottom: spacing.sm, marginTop: spacing.sm },
   errorText: { ...type.small, color: colors.danger, marginTop: 4 },
 
@@ -331,24 +319,15 @@ const styles = StyleSheet.create({
   noticeBoxWarning: { backgroundColor: colors.dangerSoft },
   noticeText: { ...type.small, color: colors.inkSoft, flex: 1 },
 
-  planRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, alignItems: "stretch" },
+  planRow: { flexDirection: "row", gap: spacing.md, alignItems: "stretch" },
   planCard: {
-    flex: 1,
-    minWidth: 260,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    ...cardStyle,
     padding: spacing.lg,
     gap: spacing.md,
-    position: "relative",
-    ...shadow.card,
   },
   planCardHighlighted: { borderColor: colors.gold, borderWidth: 2 },
+  planTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   popularBadge: {
-    position: "absolute",
-    top: -12,
-    left: spacing.xl,
     backgroundColor: colors.gold,
     borderRadius: radius.pill,
     paddingVertical: 3,
@@ -366,13 +345,16 @@ const styles = StyleSheet.create({
   },
   planHeading: { gap: 2 },
   planName: { ...type.h1, fontSize: 20, color: colors.ink },
-  planTagline: { ...type.small, color: colors.inkFaint },
+  planTagline: { ...type.small, lineHeight: 17, color: colors.inkFaint },
 
-  priceRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  price: { ...type.display, fontSize: 26, color: colors.ink },
-  priceBilling: { ...type.small, color: colors.inkFaint },
+  priceRow: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
+  priceCurrency: { ...type.bodyMedium, fontWeight: "700", color: colors.ink, marginTop: 8 },
+  price: { ...type.display, fontSize: 44, lineHeight: 52, color: colors.ink },
+  pricePer: { ...type.body, color: colors.inkSoft, alignSelf: "flex-end", marginBottom: 9 },
+  priceNote: { ...type.small, color: colors.inkFaint },
 
-  featureList: { gap: spacing.sm, flex: 1 },
+  featureList: { gap: spacing.sm, flex: 1, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md },
+  featureCheck: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" },
   featureRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   featureLabel: { ...type.body, color: colors.inkSoft, flex: 1, lineHeight: 19 },
 

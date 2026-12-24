@@ -9,6 +9,7 @@ export const colors = {
   border: "#ECE8DC",
 
   gold: "#E3B54A",
+  goldTint: "#FBF4E1",
   goldSoft: "#F6E7C4",
   goldDeep: "#8A6416",
 
@@ -61,3 +62,6 @@ export const shadow = {
     elevation: 2,
   },
 };
+
+export const card = { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, ...shadow.card };
+export const headerCard = { paddingBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border };

@@ -3,7 +3,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
-import { colors, radius, shadow, spacing, type } from "@/constants/theme";
+import { PageHeader } from "@/components/PageHeader";
+import { card, colors, radius, spacing, type } from "@/constants/theme";
 import { PasswordInput } from "@/components/PasswordInput";
 import { changePassword, deactivateAccount, logout as apiLogout, updateProfile } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -71,10 +72,24 @@ function EditableField({ label, initialValue, keyboardType, allowEmpty, needsPas
   );
 }
 
+function Card({ title, hint, style, action, children }) {
+  return (
+    <View style={[styles.card, style]}>
+      <View style={styles.fieldRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>{title}</Text>
+          <Text style={styles.fieldHint}>{hint}</Text>
+        </View>
+        {action}
+      </View>
+      {children}
+    </View>
+  );
+}
+
 function ProfileCard() {
   const { user, updateUser, signOut } = useAuth();
 
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -83,6 +98,7 @@ function ProfileCard() {
   const [passwordSaved, setPasswordSaved] = useState(false);
 
   const [savingNotif, setSavingNotif] = useState(false);
+  const [notifError, setNotifError] = useState("");
   const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState("");
@@ -95,10 +111,12 @@ function ProfileCard() {
 
   async function handleToggleNotif(value) {
     setSavingNotif(true);
+    setNotifError("");
     try {
       const fresh = await updateProfile({ email_notifications: value });
       updateUser(fresh);
-    } catch {
+    } catch (e) {
+      setNotifError(e.message || "Gagal menyimpan");
     } finally {
       setSavingNotif(false);
     }
@@ -131,7 +149,6 @@ function ProfileCard() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      setShowPasswordForm(false);
     } catch (e) {
       setPasswordError(e.message || "Gagal mengubah password");
     } finally {
@@ -139,142 +156,124 @@ function ProfileCard() {
     }
   }
 
+  const passwords = [
+    ["PASSWORD SAAT INI", currentPassword, setCurrentPassword],
+    ["PASSWORD BARU (MINIMAL 8 KARAKTER)", newPassword, setNewPassword],
+    ["KONFIRMASI PASSWORD BARU", confirmPassword, setConfirmPassword],
+  ];
+
   return (
-    <View style={styles.profileCard}>
-      <View style={styles.profileHeader}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarLabel}>{initialsOf(user?.name)}</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.profileName}>{user?.name}</Text>
-          <Text style={styles.profileEmail}>{user?.email}</Text>
-        </View>
-        <View style={styles.roleBadge}>
-          <Text style={styles.roleBadgeLabel}>{user?.role === "super_admin" ? "Super Admin" : "User"}</Text>
-        </View>
-      </View>
-
-      <EditableField
-        label="NAMA"
-        initialValue={user?.name || ""}
-        onSave={(name) => updateProfile({ name }).then(updateUser)}
-      />
-
-      <View style={styles.divider} />
-
-      <EditableField
-        label="EMAIL"
-        initialValue={user?.email || ""}
-        keyboardType="email-address"
-        needsPassword
-        onSave={(email, current_password) => updateProfile({ email, current_password }).then(updateUser)}
-      />
-
-      <View style={styles.divider} />
-
-      <EditableField
-        label="NOMOR TELEPON"
-        initialValue={user?.phone || ""}
-        keyboardType="phone-pad"
-        allowEmpty
-        onSave={(phone) => updateProfile({ phone }).then(updateUser)}
-      />
-
-      <View style={styles.divider} />
-
-      <View style={styles.profileField}>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>PASSWORD</Text>
-          {!showPasswordForm && (
-            <Pressable onPress={() => setShowPasswordForm(true)} hitSlop={6}>
-              <Text style={styles.link}>Ubah Password</Text>
-            </Pressable>
-          )}
-        </View>
-
-        {!showPasswordForm && passwordSaved && <Text style={styles.savedText}>Password berhasil diubah.</Text>}
-
-        {showPasswordForm && (
-          <View style={{ gap: spacing.sm, marginTop: spacing.xs }}>
-            <PasswordInput
-              style={styles.fieldInput}
-              placeholder="Password saat ini"
-              placeholderTextColor={colors.inkFaint}
-              value={currentPassword}
-              onChangeText={setCurrentPassword}
-            />
-            <PasswordInput
-              style={styles.fieldInput}
-              placeholder="Password baru (minimal 8 karakter)"
-              placeholderTextColor={colors.inkFaint}
-              value={newPassword}
-              onChangeText={setNewPassword}
-            />
-            <PasswordInput
-              style={styles.fieldInput}
-              placeholder="Konfirmasi password baru"
-              placeholderTextColor={colors.inkFaint}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-            />
-            {!!passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
-              <Pressable
-                style={[styles.smallButton, styles.smallButtonPrimary]}
-                disabled={savingPassword || !currentPassword || !newPassword}
-                onPress={handleChangePassword}
-              >
-                {savingPassword ? (
-                  <ActivityIndicator size="small" color={colors.ink} />
-                ) : (
-                  <Text style={styles.smallButtonLabel}>Simpan Password</Text>
-                )}
-              </Pressable>
-              <Pressable
-                style={styles.smallButton}
-                disabled={savingPassword}
-                onPress={() => {
-                  setShowPasswordForm(false);
-                  setPasswordError("");
-                  setCurrentPassword("");
-                  setNewPassword("");
-                  setConfirmPassword("");
-                }}
-              >
-                <Text style={styles.smallButtonLabel}>Batal</Text>
-              </Pressable>
+    <>
+      <View style={styles.grid}>
+        <Card title="Profil Saya" hint="Akun yang sedang Anda pakai." style={styles.half}>
+          <View style={styles.profile}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarLabel}>{initialsOf(user?.name)}</Text>
+            </View>
+            <Text style={styles.profileName}>{user?.name}</Text>
+            <Text style={styles.profileEmail}>{user?.email}</Text>
+            <View style={styles.roleBadge}>
+              <Text style={styles.roleBadgeLabel}>{user?.role === "super_admin" ? "Super Admin" : "User"}</Text>
             </View>
           </View>
-        )}
+        </Card>
+
+        <Card title="Ubah Password" hint="Isi password saat ini, lalu password baru." style={styles.half}>
+          {passwords.map(([label, value, setValue]) => (
+            <View key={label} style={styles.profileField}>
+              <Text style={styles.fieldLabel}>{label}</Text>
+              <PasswordInput
+                style={styles.fieldInput}
+                value={value}
+                onChangeText={(v) => {
+                  setValue(v);
+                  setPasswordSaved(false);
+                }}
+              />
+            </View>
+          ))}
+          {!!passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
+          {passwordSaved && <Text style={styles.savedText}>Password berhasil diubah.</Text>}
+          <View style={styles.fieldRow}>
+            <Pressable
+              style={[styles.smallButton, styles.smallButtonPrimary, (!currentPassword || !newPassword) && styles.smallButtonDisabled]}
+              disabled={savingPassword || !currentPassword || !newPassword}
+              onPress={handleChangePassword}
+            >
+              {savingPassword ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.smallButtonLabel}>Simpan Password</Text>}
+            </Pressable>
+            <Pressable
+              style={styles.smallButton}
+              disabled={savingPassword}
+              onPress={() => {
+                setPasswordError("");
+                setCurrentPassword("");
+                setNewPassword("");
+                setConfirmPassword("");
+              }}
+            >
+              <Text style={styles.smallButtonLabel}>Batal</Text>
+            </Pressable>
+          </View>
+        </Card>
       </View>
 
-      <View style={styles.divider} />
-
-      <View style={[styles.profileField, styles.fieldRow]}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.fieldLabel}>NOTIFIKASI EMAIL</Text>
-          <Text style={styles.fieldHint}>Kirim email tiap transkrip & ringkasan rapat selesai diproses.</Text>
+      <Card title="Data Diri" hint="Ubah isinya, lalu tekan Simpan di sebelah kolomnya.">
+        <View style={styles.grid}>
+          <View style={styles.half}>
+            <EditableField label="NAMA" initialValue={user?.name || ""} onSave={(name) => updateProfile({ name }).then(updateUser)} />
+          </View>
+          <View style={styles.half}>
+            <EditableField
+              label="EMAIL"
+              initialValue={user?.email || ""}
+              keyboardType="email-address"
+              needsPassword
+              onSave={(email, current_password) => updateProfile({ email, current_password }).then(updateUser)}
+            />
+          </View>
         </View>
-        <Switch
-          value={user?.email_notifications ?? true}
-          onValueChange={handleToggleNotif}
-          disabled={savingNotif}
-          trackColor={{ false: colors.border, true: colors.gold }}
-          thumbColor={colors.white}
+        <EditableField
+          label="NOMOR TELEPON"
+          initialValue={user?.phone || ""}
+          keyboardType="phone-pad"
+          allowEmpty
+          onSave={(phone) => updateProfile({ phone }).then(updateUser)}
         />
-      </View>
+      </Card>
 
-      <View style={styles.divider} />
+      <View style={styles.grid}>
+        <Card
+          title="Notifikasi Email"
+          hint="Kirim email tiap transkrip & ringkasan rapat selesai diproses."
+          style={styles.half}
+          action={
+            <Switch
+              value={user?.email_notifications ?? true}
+              onValueChange={handleToggleNotif}
+              disabled={savingNotif}
+              trackColor={{ false: colors.border, true: colors.gold }}
+              thumbColor={colors.white}
+              activeThumbColor={colors.white}
+              accessibilityLabel="Notifikasi email"
+            />
+          }
+        >
+          {!!notifError && <Text style={styles.errorText}>{notifError}</Text>}
+        </Card>
 
-      <View style={styles.dangerRow}>
-        <Pressable style={styles.smallButton} onPress={handleLogout}>
-          <Feather name="log-out" size={13} color={colors.ink} />
-          <Text style={styles.smallButtonLabel}>Keluar</Text>
-        </Pressable>
-        <Pressable style={styles.dangerLink} onPress={() => setConfirmDeactivateOpen(true)}>
-          <Feather name="trash-2" size={13} color={colors.danger} />
-          <Text style={styles.dangerLinkLabel}>Nonaktifkan Akun</Text>
-        </Pressable>
+        <Card title="Akun" hint="Keluar dari perangkat ini, atau nonaktifkan akun." style={styles.half}>
+          <View style={styles.dangerRow}>
+            <Pressable style={styles.smallButton} onPress={handleLogout}>
+              <Feather name="log-out" size={13} color={colors.ink} />
+              <Text style={styles.smallButtonLabel}>Keluar</Text>
+            </Pressable>
+            <Pressable style={styles.dangerLink} onPress={() => setConfirmDeactivateOpen(true)}>
+              <Feather name="trash-2" size={13} color={colors.danger} />
+              <Text style={styles.dangerLinkLabel}>Nonaktifkan Akun</Text>
+            </Pressable>
+          </View>
+        </Card>
       </View>
 
       <ConfirmModal
@@ -287,7 +286,7 @@ function ProfileCard() {
         onCancel={() => setConfirmDeactivateOpen(false)}
         onConfirm={handleDeactivate}
       />
-    </View>
+    </>
   );
 }
 
@@ -295,11 +294,10 @@ export default function PengaturanScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <Text style={styles.eyebrow}>MENU</Text>
-        <Text style={styles.title}>Pengaturan</Text>
-        <Text style={styles.description}>Profil dan preferensi akun. Paket langganan ada di menu Billing.</Text>
-
-        <Text style={styles.sectionTitle}>Profil Saya</Text>
+        <PageHeader here="Pengaturan">
+          <Text style={styles.title}>Pengaturan</Text>
+          <Text style={styles.description}>Profil dan preferensi akun. Paket langganan ada di menu Billing.</Text>
+        </PageHeader>
         <ProfileCard />
       </View>
     </ScrollView>
@@ -308,47 +306,39 @@ export default function PengaturanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
-  content: { gap: spacing.sm, width: "100%" },
-  eyebrow: { ...type.eyebrow, color: colors.inkFaint },
-  title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
-  description: { ...type.body, color: colors.inkSoft, marginTop: 2, marginBottom: spacing.md },
-  sectionTitle: { ...type.h2, color: colors.ink, marginBottom: spacing.sm, marginTop: spacing.sm },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
+  content: { gap: spacing.md, width: "100%" },
+  title: { ...type.h1, fontSize: 24, color: colors.ink },
+  description: { ...type.body, color: colors.inkSoft, marginTop: 2 },
   errorText: { ...type.small, color: colors.danger, marginTop: 4 },
   savedText: { ...type.small, color: colors.success, marginTop: 4 },
-  link: { ...type.small, fontWeight: "600", color: colors.info },
 
-  profileCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    gap: spacing.md,
-    marginBottom: spacing.md,
-    ...shadow.card,
-  },
-  profileHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  half: { flex: 1, minWidth: 260 },
+  card: { ...card, padding: spacing.lg, gap: spacing.md },
+  cardTitle: { ...type.h2, color: colors.ink },
+  profile: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.xs },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    marginBottom: spacing.sm,
     backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarLabel: { color: colors.white, fontWeight: "700", fontSize: 16 },
+  avatarLabel: { color: colors.white, fontWeight: "700", fontSize: 34 },
   profileName: { ...type.bodyMedium, fontWeight: "700", fontSize: 16, color: colors.ink },
   profileEmail: { ...type.small, color: colors.inkFaint, marginTop: 1 },
   roleBadge: { backgroundColor: colors.goldSoft, borderRadius: radius.pill, paddingVertical: 3, paddingHorizontal: 10 },
   roleBadgeLabel: { ...type.small, fontWeight: "700", color: colors.goldDeep },
 
-  divider: { height: 1, backgroundColor: colors.border },
   profileField: { gap: 6 },
   fieldLabel: { ...type.eyebrow, color: colors.inkFaint },
   fieldRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   fieldInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,

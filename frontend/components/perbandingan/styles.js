@@ -1,12 +1,11 @@
 import { StyleSheet } from "react-native";
-import { colors, radius, shadow, spacing, type } from "@/constants/theme";
+import { card, colors, radius, shadow, spacing, type } from "@/constants/theme";
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   title: { ...type.h1, fontSize: 24, color: colors.ink },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2 },
   primaryButton: {
@@ -26,8 +25,21 @@ export const styles = StyleSheet.create({
   mutedText: { ...type.small, color: colors.inkFaint },
 
   colLabel: { ...type.eyebrow, color: colors.inkFaint },
+  pickCard: { ...card, zIndex: 1, padding: spacing.md, gap: spacing.sm },
+  pickRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  pickText: { ...type.body, fontSize: 15, color: colors.ink, flex: 1, minWidth: 140 },
+  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.sm },
+  datePill: { minWidth: 120, textAlign: "center", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  menu: { ...card, position: "absolute", top: "100%", left: 0, right: 0, marginTop: 6, maxHeight: 260, padding: spacing.sm },
+  option: { paddingVertical: 8, paddingLeft: 12, paddingRight: 30 + spacing.md, borderRadius: radius.sm },
+  optionHover: { backgroundColor: colors.surfaceSunken },
+  optionOn: { backgroundColor: colors.goldSoft },
+  pickBadge: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
+  pickBadgeLabel: { ...type.h1, fontSize: 20, color: colors.ink },
+  pickBody: { flex: 1, minWidth: 0 },
+  chevron: { alignSelf: "flex-end", width: 30, height: 30, borderRadius: 15, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" },
 
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
+  grid: { zIndex: 1, flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   col: { flex: 1, minWidth: 280, gap: spacing.md },
 
   headCard: {
@@ -41,7 +53,7 @@ export const styles = StyleSheet.create({
     ...shadow.card,
   },
   headTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  platformLabel: { ...type.small, color: colors.inkFaint },
+  platformLabel: { ...type.small, color: colors.inkSoft, backgroundColor: colors.surfaceSunken, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10 },
   meetingTitle: { ...type.h2, color: colors.ink },
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   metaItem: { flexDirection: "row", alignItems: "center", gap: 4 },

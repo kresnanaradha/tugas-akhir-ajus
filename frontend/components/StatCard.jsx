@@ -8,7 +8,7 @@ function valueSize(text) {
   return n <= 5 ? 32 : n <= 9 ? 22 : n <= 13 ? 18 : 16;
 }
 
-export function StatCard({ icon, value, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
+export function StatCard({ icon, value, unit, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
   const size = valueSize(value);
   const Wrapper = onPress ? Pressable : View;
   return (
@@ -20,6 +20,7 @@ export function StatCard({ icon, value, label, delta, deltaColor = colors.inkFai
       ) : null}
       <Text style={[styles.value, { fontSize: size, lineHeight: Math.round(size * 1.18) }]} numberOfLines={1} ellipsizeMode="tail">
         {value}
+        {unit ? <Text style={styles.unit}> {unit}</Text> : null}
       </Text>
       <Text style={styles.label}>{label}</Text>
       {delta ? <Text style={[styles.delta, { color: deltaColor }]}>{delta}</Text> : null}
@@ -52,6 +53,7 @@ const styles = StyleSheet.create({
   },
   cardWithIcon: { justifyContent: "flex-start" },
   value: { ...type.stat, fontSize: 34, lineHeight: 40, color: colors.ink, fontVariant: ["tabular-nums"] },
+  unit: { ...type.bodyMedium, color: colors.inkSoft },
   label: { ...type.small, color: colors.inkSoft },
   delta: { ...type.small, fontWeight: "600", marginTop: 2 },
 });

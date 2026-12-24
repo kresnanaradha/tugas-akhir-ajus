@@ -7,6 +7,7 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getReportActionItems, getReportExportUrl, getReportStats, getReportTeam, toggleActionItem } from "@/lib/api";
 import { BarChart } from "@/components/BarChart";
 import { HorizontalBarChart } from "@/components/HorizontalBarChart";
+import { PageHeader } from "@/components/PageHeader";
 import { StatCard } from "@/components/StatCard";
 
 const PLATFORM_COLORS = { google_meet: colors.info, zoom: colors.success, upload: colors.goldDeep };
@@ -21,8 +22,8 @@ function volumeDates() {
   sunday.setDate(monday.getDate() + 6);
   const short = { day: "numeric", month: "short" };
   return {
-    today: fmt(now, { weekday: "long", day: "numeric", month: "short", year: "numeric" }),
-    week: `${fmt(monday, short)} sampai ${fmt(sunday, short)}`,
+    today: fmt(now, { weekday: "long", day: "numeric", month: "short" }),
+    week: `${fmt(monday, short)} - ${fmt(sunday, short)}`,
     month: fmt(now, { month: "long", year: "numeric" }),
   };
 }
@@ -85,17 +86,18 @@ export default function LaporanScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={styles.eyebrow}>LAPORAN</Text>
-            <Text style={styles.title}>Aktivitas Rapat Anda</Text>
-            <Text style={styles.description}>Ringkasan rapat, durasi, dan platform yang Anda pakai.</Text>
-          </View>
-          <Pressable style={styles.exportButton} onPress={() => window.open(getReportExportUrl(), "_blank")}>
-            <Feather name="download" size={14} color={colors.ink} />
-            <Text style={styles.exportButtonLabel}>Export Laporan (PDF)</Text>
-          </Pressable>
-        </View>
+        <PageHeader
+          here="Laporan"
+          action={
+            <Pressable style={styles.exportButton} onPress={() => window.open(getReportExportUrl(), "_blank")}>
+              <Feather name="download" size={14} color={colors.ink} />
+              <Text style={styles.exportButtonLabel}>Export Laporan (PDF)</Text>
+            </Pressable>
+          }
+        >
+          <Text style={styles.title}>Aktivitas Rapat Anda</Text>
+          <Text style={styles.description}>Ringkasan rapat, durasi, dan platform yang Anda pakai.</Text>
+        </PageHeader>
 
         {status === "loading" && (
           <View style={styles.stateBox}>
@@ -112,8 +114,8 @@ export default function LaporanScreen() {
 
         {status === "done" && stats && (
           <View style={styles.columns}>
-            <View style={styles.column}>
-              <Text style={styles.sectionLabel}>Volume Rapat</Text>
+            <View style={[styles.column, styles.panel]}>
+              <Text style={styles.panelTitle}>Volume Rapat</Text>
               <View style={styles.statRow}>
                 <StatCard value={stats.meetings.today} label="Hari Ini" delta={dates.today} />
                 <StatCard value={stats.meetings.this_week} label="Minggu Ini" delta={dates.week} />
@@ -126,10 +128,10 @@ export default function LaporanScreen() {
               </View>
             </View>
 
-            <View style={styles.column}>
-              <Text style={styles.sectionLabel}>Rekaman</Text>
+            <View style={[styles.column, styles.panel]}>
+              <Text style={styles.panelTitle}>Rekaman</Text>
               <View style={styles.statRow}>
-                <StatCard value={`${(stats.total_duration_minutes / 60).toFixed(1)} jam`} label="Total Durasi Rekaman" />
+                <StatCard value={(stats.total_duration_minutes / 60).toFixed(1)} unit="jam" label="Total Durasi Rekaman" />
                 <StatCard
                   value={`${Math.round((stats.meetings.completed / (stats.meetings.total || 1)) * 100)}%`}
                   label="Tingkat Keberhasilan"
@@ -156,15 +158,15 @@ export default function LaporanScreen() {
         )}
 
         {team && (
-          <>
-            <Text style={styles.sectionLabel}>Pemakaian Team ({team.team.name})</Text>
+          <View style={styles.panel}>
+            <Text style={styles.panelTitle}>Pemakaian Team ({team.team.name})</Text>
             <View style={styles.columns}>
               <View style={styles.column}>
                 <View style={[styles.statRow, { flexGrow: 1 }]}>
                   <StatCard value={team.totals.meetings} label="Rapat Team" delta="Semua anggota" />
                   <StatCard value={team.totals.this_month} label="Bulan Ini" delta={dates.month} />
                   <StatCard value={team.totals.shared} label="Dibagikan ke Team" />
-                  <StatCard value={`${(team.totals.minutes / 60).toFixed(1)} jam`} label="Total Durasi Rekaman" />
+                  <StatCard value={(team.totals.minutes / 60).toFixed(1)} unit="jam" label="Total Durasi Rekaman" />
                 </View>
               </View>
               <View style={styles.column}>
@@ -194,71 +196,73 @@ export default function LaporanScreen() {
                 </View>
               </View>
             </View>
-          </>
-        )}
-
-        <Text style={styles.sectionLabel}>Tindak Lanjut (Action Item)</Text>
-        {actions === null && (
-          <View style={styles.stateBox}>
-            <ActivityIndicator color={colors.gold} />
-            <Text style={styles.stateText}>Menghitung action item dari semua rapat...</Text>
           </View>
         )}
-        {actions === false && <Text style={styles.stateText}>Gagal memuat rekap action item.</Text>}
-        {actions && (
-          <View style={styles.columns}>
-            <View style={styles.column}>
-              <View style={styles.statRow}>
-                <StatCard value={actions.total} label="Total Action Item" />
-                <StatCard value={actions.done} label="Selesai" delta={`${Math.round((actions.done / (actions.total || 1)) * 100)}%`} deltaColor={colors.success} />
-                <StatCard value={actions.open} label="Belum Selesai" deltaColor={colors.danger} />
-              </View>
-              <View style={styles.chartCard}>
-                <Text style={styles.chartTitle}>Per Penanggung Jawab</Text>
-                {actions.by_assignee.length === 0 ? (
-                  <Text style={styles.stateText}>Belum ada action item.</Text>
-                ) : (
-                  <View style={styles.chartBody}>
-                    <HorizontalBarChart
-                      data={actions.by_assignee.slice(0, 8).map((r) => ({
-                        label: r.assignee,
-                        value: r.open + r.done,
-                        color: r.open > 0 ? colors.goldDeep : colors.success,
-                      }))}
-                    />
-                  </View>
-                )}
-              </View>
-            </View>
 
-            <View style={styles.column}>
-              <View style={[styles.chartCard, { flex: 1 }]}>
-                <Text style={styles.chartTitle}>Belum Selesai ({actions.open})</Text>
-                <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 2 }}>
-                  {actions.open_items.length === 0 && <Text style={styles.stateText}>Semua action item sudah selesai.</Text>}
-                  {actions.open_items.map((it, i) => (
-                    <View key={i} style={styles.openRow}>
-                      <Pressable onPress={() => markDone(it)} hitSlop={8}>
-                        <Feather name="square" size={13} color={colors.inkFaint} style={{ marginTop: 3 }} />
-                      </Pressable>
-                      <Link href={`/rapat/${it.meeting_id}`} asChild>
-                        <Pressable style={styles.openRowLink}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.openTask}>{it.task}</Text>
-                            <Text style={styles.openMeta} numberOfLines={1}>
-                              {[it.assignee, it.due, it.meeting_title].filter(Boolean).join(" · ")}
-                            </Text>
-                          </View>
-                          <Feather name="chevron-right" size={13} color={colors.inkFaint} />
-                        </Pressable>
-                      </Link>
+        <View style={styles.panel}>
+          <Text style={styles.panelTitle}>Tindak Lanjut (Action Item)</Text>
+          {actions === null && (
+            <View style={styles.stateBox}>
+              <ActivityIndicator color={colors.gold} />
+              <Text style={styles.stateText}>Menghitung action item dari semua rapat...</Text>
+            </View>
+          )}
+          {actions === false && <Text style={styles.stateText}>Gagal memuat rekap action item.</Text>}
+          {actions && (
+            <View style={styles.columns}>
+              <View style={styles.column}>
+                <View style={styles.statRow}>
+                  <StatCard value={actions.total} label="Total Action Item" />
+                  <StatCard value={actions.done} label="Selesai" delta={`${Math.round((actions.done / (actions.total || 1)) * 100)}%`} deltaColor={colors.success} />
+                  <StatCard value={actions.open} label="Belum Selesai" deltaColor={colors.danger} />
+                </View>
+                <View style={styles.chartCard}>
+                  <Text style={styles.chartTitle}>Per Penanggung Jawab</Text>
+                  {actions.by_assignee.length === 0 ? (
+                    <Text style={styles.stateText}>Belum ada action item.</Text>
+                  ) : (
+                    <View style={styles.chartBody}>
+                      <HorizontalBarChart
+                        data={actions.by_assignee.slice(0, 8).map((r) => ({
+                          label: r.assignee,
+                          value: r.open + r.done,
+                          color: r.open > 0 ? colors.goldDeep : colors.success,
+                        }))}
+                      />
                     </View>
-                  ))}
-                </ScrollView>
+                  )}
+                </View>
+              </View>
+
+              <View style={styles.column}>
+                <View style={[styles.chartCard, { flex: 1 }]}>
+                  <Text style={styles.chartTitle}>Belum Selesai ({actions.open})</Text>
+                  <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 2 }}>
+                    {actions.open_items.length === 0 && <Text style={styles.stateText}>Semua action item sudah selesai.</Text>}
+                    {actions.open_items.map((it, i) => (
+                      <View key={i} style={styles.openRow}>
+                        <Pressable onPress={() => markDone(it)} hitSlop={8}>
+                          <Feather name="square" size={13} color={colors.inkFaint} style={{ marginTop: 3 }} />
+                        </Pressable>
+                        <Link href={`/rapat/${it.meeting_id}`} asChild>
+                          <Pressable style={styles.openRowLink}>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.openTask}>{it.task}</Text>
+                              <Text style={styles.openMeta} numberOfLines={1}>
+                                {[it.assignee, it.due, it.meeting_title].filter(Boolean).join(" · ")}
+                              </Text>
+                            </View>
+                            <Feather name="chevron-right" size={13} color={colors.inkFaint} />
+                          </Pressable>
+                        </Link>
+                      </View>
+                    ))}
+                  </ScrollView>
+                </View>
               </View>
             </View>
-          </View>
-        )}
+          )}
+        </View>
       </View>
     </ScrollView>
   );
@@ -266,12 +270,10 @@ export default function LaporanScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
-  eyebrow: { ...type.eyebrow, color: colors.inkFaint },
-  title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
+  title: { ...type.h1, fontSize: 24, color: colors.ink },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 60 * 8 },
 
   exportButton: {
@@ -289,9 +291,11 @@ const styles = StyleSheet.create({
   columns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
   column: { flex: 1, minWidth: 280, gap: spacing.md },
   openRow: { flexDirection: "row", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
+  openRowLink: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
   openTask: { ...type.small, fontSize: 13.5, color: colors.ink, lineHeight: 18 },
   openMeta: { ...type.small, color: colors.inkFaint },
-  sectionLabel: { ...type.eyebrow, color: colors.inkFaint, marginTop: spacing.md },
+  panel: { gap: spacing.md },
+  panelTitle: { ...type.h2, color: colors.ink },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignContent: "stretch" },
 
   chartCard: {
@@ -302,7 +306,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     gap: spacing.md,
-    ...shadow.card,
   },
   chartBody: { flex: 1, justifyContent: "space-evenly", gap: spacing.md },
   chartTitle: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },

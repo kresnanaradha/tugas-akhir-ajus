@@ -3,11 +3,11 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { PageHeader } from "@/components/PageHeader";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { listMeetings, uploadAudio } from "@/lib/api";
 import { formatMeetingDate } from "@/lib/format";
 import { usePipelineRun } from "@/hooks/usePipelineRun";
-import { BackLink } from "@/components/BackLink";
 import { MeetingRow } from "@/components/MeetingRow";
 
 const ACCEPTED = ".mp3,.wav,.m4a,.mp4,.webm,.ogg";
@@ -62,10 +62,10 @@ export default function UploadRapatScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <BackLink />
-
-        <Text style={styles.title}>Upload Rapat</Text>
-        <Text style={styles.subtitle}>Upload rekaman rapat untuk ditranskripsi dan diringkas otomatis oleh AI.</Text>
+        <PageHeader here="Upload" parent={["Daftar Rapat", "/rapat"]}>
+          <Text style={styles.title}>Upload Rapat</Text>
+          <Text style={styles.subtitle}>Upload rekaman rapat untuk ditranskripsi dan diringkas otomatis oleh AI.</Text>
+        </PageHeader>
 
         {status === "loading" || status === "done" ? (
           <View style={[styles.card, styles.loadingBox]}>
@@ -174,11 +174,11 @@ export default function UploadRapatScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
   title: { ...type.h1, fontSize: 24, color: colors.ink },
-  subtitle: { ...type.body, color: colors.inkSoft, marginBottom: spacing.lg },
+  subtitle: { ...type.body, color: colors.inkSoft, marginTop: 2 },
 
   card: {
     backgroundColor: colors.surface,

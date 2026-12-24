@@ -1,9 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { StatusPill } from "@/components/StatusPill";
 import { styles } from "@/components/perbandingan/styles";
-import { colors, radius } from "@/constants/theme";
+import { colors } from "@/constants/theme";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
 
 const PLATFORM_ACCENT = {
@@ -12,54 +13,63 @@ const PLATFORM_ACCENT = {
   upload: colors.gold,
 };
 
-function MeetingPicker({ meetings, value, onChange, placeholder }) {
+function MeetingName({ m }) {
   return (
-    <View style={{ position: "relative", justifyContent: "center" }}>
-      <select
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value || null)}
-        style={{
-          width: "100%",
-          padding: "11px 36px 11px 12px",
-          borderRadius: radius.sm,
-          border: `1px solid ${colors.border}`,
-          backgroundColor: colors.surface,
-          color: colors.ink,
-          fontSize: 14.5,
-          outline: "none",
-          appearance: "none",
-          WebkitAppearance: "none",
-          cursor: "pointer",
-        }}
-      >
-        <option value="">{placeholder}</option>
-        {meetings.map((m) => (
-          <option key={m.id} value={m.id} disabled={m.id === value}>
-            {m.title} · {m.date}, {m.time}
-          </option>
-        ))}
-      </select>
-      <Feather name="chevron-down" size={16} color={colors.inkFaint} style={{ position: "absolute", right: 12, pointerEvents: "none" }} />
+    <View style={styles.nameRow}>
+      <Text style={styles.pickText}>{m.title}</Text>
+      <Text style={[styles.platformLabel, styles.datePill]}>
+        {m.date}, {m.time}
+      </Text>
+    </View>
+  );
+}
+
+function MeetingPicker({ meetings, value, onChange, label }) {
+  const [open, setOpen] = useState(false);
+  const selected = meetings.find((m) => m.id === value);
+
+  return (
+    <View style={styles.pickCard}>
+      <Pressable style={styles.pickRow} onPress={() => setOpen(!open)} accessibilityRole="button" aria-expanded={open}>
+        <View style={styles.pickBadge}>
+          <Text style={styles.pickBadgeLabel}>{label.slice(-1)}</Text>
+        </View>
+        <View style={styles.pickBody}>
+          <Text style={styles.colLabel}>{label}</Text>
+          {selected ? <MeetingName m={selected} /> : <Text style={styles.pickText}>Pilih rapat...</Text>}
+        </View>
+        <View style={styles.chevron}>
+          <Feather name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.goldDeep} />
+        </View>
+      </Pressable>
+      {open && (
+        <ScrollView style={styles.menu}>
+          {meetings.map((m) => (
+            <Pressable
+              key={m.id}
+              style={({ hovered }) => [styles.option, hovered && styles.optionHover, m.id === value && styles.optionOn]}
+              onPress={() => {
+                onChange(m.id);
+                setOpen(false);
+              }}
+            >
+              <MeetingName m={m} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
     </View>
   );
 }
 
 export function HeadColumn({ state, meetingId, allMeetings, excludeId, onPick, label }) {
-  const picker = (
-    <>
-      <Text style={styles.colLabel}>{label}</Text>
-      <MeetingPicker
-        meetings={allMeetings.filter((m) => m.id !== excludeId)}
-        value={meetingId}
-        onChange={onPick}
-        placeholder="Pilih rapat..."
-      />
-    </>
-  );
+  const picker = <MeetingPicker meetings={allMeetings.filter((m) => m.id !== excludeId)} value={meetingId} onChange={onPick} label={label} />;
+
+  const column = [styles.col, { zIndex: label.endsWith("A") ? 2 : 1 }];
 
   if (state.status !== "done") {
     return (
-      <View style={styles.col}>
+      <View style={column}>
         {picker}
         {state.status === "loading" && (
           <View style={styles.stateBox}>
@@ -75,7 +85,7 @@ export function HeadColumn({ state, meetingId, allMeetings, excludeId, onPick, l
   const { date, time } = formatMeetingDate(meeting.created_at);
 
   return (
-    <View style={styles.col}>
+    <View style={column}>
       {picker}
       <View style={[styles.headCard, { borderTopColor: PLATFORM_ACCENT[meeting.platform] || colors.border }]}>
         <View style={styles.headTop}>

@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { router, usePathname } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { listMeetings } from "@/lib/api";
@@ -11,9 +11,8 @@ import { StatusPill } from "./StatusPill";
 
 const DAY_MS = 86400000;
 
-export function TopBar({ onMenu }) {
+export function TopBar({ onMenu, onToggle, style }) {
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
   const [recent, setRecent] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
   const pathname = usePathname();
@@ -35,34 +34,13 @@ export function TopBar({ onMenu }) {
 
   const hasRecentActivity = recent?.some((m) => Date.now() - new Date(m.created_at).getTime() < DAY_MS);
 
-  function runSearch() {
-    const q = search.trim();
-    if (!q) return;
-    router.push(`/rapat?q=${encodeURIComponent(q)}`);
-    setSearch("");
-  }
-
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, style]}>
       <View style={styles.left}>
-        {onMenu && (
-          <Pressable onPress={onMenu} hitSlop={8} accessibilityLabel="Buka menu">
+        {(onMenu || onToggle) && (
+          <Pressable onPress={onMenu || onToggle} hitSlop={10} accessibilityLabel={onMenu ? "Buka menu" : "Ciutkan atau lebarkan menu"}>
             <Feather name="menu" size={22} color={colors.ink} />
           </Pressable>
-        )}
-        {!isAdmin && (
-          <View style={styles.search}>
-            <Feather name="search" size={15} color={colors.inkFaint} />
-            <TextInput
-              placeholder="Cari rapat, transkrip..."
-              placeholderTextColor={colors.inkFaint}
-              style={styles.searchInput}
-              value={search}
-              onChangeText={setSearch}
-              onSubmitEditing={runSearch}
-              returnKeyType="search"
-            />
-          </View>
         )}
       </View>
 
@@ -130,18 +108,6 @@ const styles = StyleSheet.create({
     zIndex: 30,
   },
   left: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.md },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: colors.surfaceSunken,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    height: 38,
-    flex: 1,
-    maxWidth: 320,
-  },
-  searchInput: { ...type.body, color: colors.ink, flex: 1, outlineStyle: "none" },
   right: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
 
   overlay: { position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 },

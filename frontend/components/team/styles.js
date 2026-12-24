@@ -3,10 +3,9 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { ...type.h1, fontSize: 24, color: colors.ink },
   countBadge: { backgroundColor: colors.goldSoft, borderRadius: radius.pill, paddingVertical: 3, paddingHorizontal: 10 },

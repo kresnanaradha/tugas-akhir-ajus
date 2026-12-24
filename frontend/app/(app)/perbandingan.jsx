@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { PageHeader } from "@/components/PageHeader";
 import { AnalysisCard } from "@/components/perbandingan/AnalysisCard";
 import { CompareRow, SECTIONS } from "@/components/perbandingan/CompareRow";
 import { HeadColumn } from "@/components/perbandingan/HeadColumn";
@@ -59,18 +60,20 @@ export default function PerbandinganScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Perbandingan Rapat</Text>
-            <Text style={styles.description}>Bandingkan ringkasan, keputusan, dan insight dua rapat secara berdampingan.</Text>
-          </View>
-          {leftId && rightId && (
-            <Pressable style={styles.primaryButton} onPress={() => window.open(getComparisonExportUrl(leftId, rightId), "_blank")}>
-              <Feather name="download" size={14} color={colors.ink} />
-              <Text style={styles.primaryButtonLabel}>Export PDF</Text>
-            </Pressable>
-          )}
-        </View>
+        <PageHeader
+          here="Perbandingan"
+          action={
+            leftId && rightId ? (
+              <Pressable style={styles.primaryButton} onPress={() => window.open(getComparisonExportUrl(leftId, rightId), "_blank")}>
+                <Feather name="download" size={14} color={colors.ink} />
+                <Text style={styles.primaryButtonLabel}>Export PDF</Text>
+              </Pressable>
+            ) : null
+          }
+        >
+          <Text style={styles.title}>Perbandingan Rapat</Text>
+          <Text style={styles.description}>Bandingkan ringkasan, keputusan, dan insight dua rapat secara berdampingan.</Text>
+        </PageHeader>
 
         {status === "loading" && (
           <View style={styles.stateBox}>

@@ -1,105 +1,60 @@
 import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radius, spacing, type } from "@/constants/theme";
+import { card, colors, spacing, type } from "@/constants/theme";
+import { useIsMobile } from "@/lib/use-is-mobile";
 
-export function InsightBanner({ eyebrow, headline, detail, items, more, ctaLabel, onPressCta }) {
+export function InsightBanner({ label, text, note, onPress, children }) {
+  const isMobile = useIsMobile();
+  const today = new Date();
+  const part = (options) => new Intl.DateTimeFormat("id-ID", options).format(today);
+
   return (
-    <View style={styles.banner}>
-      <View style={styles.ring1} />
-      <View style={styles.ring2} />
-      <View style={styles.intro}>
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
-        <Text style={styles.headline}>{headline}</Text>
-        <Text style={styles.detail}>{detail}</Text>
-        <Pressable style={styles.cta} onPress={onPressCta}>
-          <Text style={styles.ctaLabel}>{ctaLabel}</Text>
-          <Text style={styles.ctaArrow}>↗</Text>
-        </Pressable>
+    <View style={[styles.card, isMobile && styles.stack]}>
+      <View style={[styles.date, isMobile && styles.dateMobile]}>
+        <Text style={styles.weekday}>{part({ weekday: "long" })}</Text>
+        <Text style={[styles.day, isMobile && styles.dayMobile]}>{part({ day: "numeric" })}</Text>
+        <Text style={styles.month}>{part({ month: "long" })}</Text>
+        {isMobile ? null : <View style={styles.bar} />}
       </View>
-      {items?.length ? (
-        <View style={styles.items}>
-          {items.map((item, i) => (
-            <View key={i} style={styles.item}>
-              <Feather name="square" size={15} color={colors.goldDeep} />
-              <Text style={styles.task}>{item.task}</Text>
-              {item.who ? <Text style={styles.who}>{item.who}</Text> : null}
-            </View>
-          ))}
-          {more ? <Text style={styles.more}>dan {more} lainnya</Text> : null}
+      <View style={[styles.main, !isMobile && { flex: 1 }]}>
+        {children}
+        <View style={styles.quoteRow}>
+          <Text style={styles.quote}>“</Text>
+          <Text style={styles.label}>{label}</Text>
         </View>
-      ) : null}
+        <Text style={styles.text}>{text}</Text>
+        {onPress ? (
+          <View style={styles.footer}>
+            <Text style={styles.note}>{note}</Text>
+            <Pressable style={styles.link} onPress={onPress} accessibilityRole="link">
+              <Text style={styles.linkLabel}>Buka rapat</Text>
+              <Feather name="arrow-right" size={14} color={colors.ink} />
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    backgroundColor: colors.gold,
-    borderRadius: radius.lg,
-    padding: spacing.xl,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: spacing.xl,
-    overflow: "hidden",
-    position: "relative",
-  },
-  ring1: {
-    position: "absolute",
-    right: -20,
-    top: -30,
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 1,
-    borderColor: "rgba(27,31,43,0.15)",
-  },
-  ring2: {
-    position: "absolute",
-    right: 30,
-    top: 30,
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "rgba(27,31,43,0.08)",
-  },
-  intro: { flex: 1, minWidth: 260, gap: 6 },
-  eyebrow: { ...type.eyebrow, color: colors.goldDeep, textTransform: "uppercase" },
-  headline: { ...type.h1, color: colors.ink, marginTop: 6, maxWidth: 460 },
-  detail: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 460 },
-  items: { flex: 1.5, minWidth: 280, gap: spacing.sm },
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.md,
-  },
-  task: { ...type.body, color: colors.ink, flex: 1 },
-  who: {
-    ...type.small,
-    color: colors.goldDeep,
-    fontWeight: "600",
-    backgroundColor: colors.goldSoft,
-    borderRadius: radius.pill,
-    paddingVertical: 2,
-    paddingHorizontal: 10,
-  },
-  more: { ...type.small, color: colors.ink, fontWeight: "600" },
-  cta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: colors.ink,
-    alignSelf: "flex-start",
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: radius.sm,
-    marginTop: spacing.md,
-  },
-  ctaLabel: { ...type.bodyMedium, color: colors.white },
-  ctaArrow: { color: colors.white, fontSize: 13 },
+  card: { ...card, flexDirection: "row", overflow: "hidden" },
+  stack: { flexDirection: "column" },
+  date: { width: 150, backgroundColor: colors.goldTint, padding: spacing.xl },
+  dateMobile: { width: "100%", flexDirection: "row", alignItems: "baseline", gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
+  weekday: { ...type.bodyMedium, color: colors.goldDeep },
+  day: { ...type.stat, fontSize: 72, lineHeight: 80, color: colors.ink },
+  dayMobile: { fontSize: 28, lineHeight: 34 },
+  month: { ...type.body, color: colors.ink },
+  bar: { width: 28, height: 4, backgroundColor: colors.gold, marginTop: "auto" },
+  main: { padding: spacing.xl, gap: spacing.sm },
+  quoteRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
+  quote: { fontSize: 54, lineHeight: 54, height: 30, color: colors.gold },
+  label: { ...type.eyebrow, color: colors.goldDeep, textTransform: "uppercase" },
+  text: { ...type.h2, fontSize: 21, lineHeight: 33, fontWeight: "500", color: colors.ink, maxWidth: 880 },
+  footer: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
+  note: { ...type.small, color: colors.inkSoft },
+  link: { flexDirection: "row", alignItems: "center", gap: 6 },
+  linkLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 });

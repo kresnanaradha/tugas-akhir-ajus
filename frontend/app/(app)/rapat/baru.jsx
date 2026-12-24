@@ -3,11 +3,11 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { PageHeader } from "@/components/PageHeader";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getMeeting, listMeetings, startJoinMeeting } from "@/lib/api";
 import { formatMeetingDate } from "@/lib/format";
 import { isValidMeetingUrl, MEETING_URL_HINTS } from "@/lib/validate";
-import { BackLink } from "@/components/BackLink";
 import { MeetingRow } from "@/components/MeetingRow";
 
 const PLATFORMS = [
@@ -67,10 +67,10 @@ export default function BuatRapatScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <BackLink label="Kembali ke Daftar Rapat" />
-
-        <Text style={styles.title}>Buat Sesi Rapat Baru</Text>
-        <Text style={styles.subtitle}>Bot Notulis akan bergabung dan merekam rapat Anda secara otomatis.</Text>
+        <PageHeader here="Rapat Baru" parent={["Daftar Rapat", "/rapat"]}>
+          <Text style={styles.title}>Buat Sesi Rapat Baru</Text>
+          <Text style={styles.subtitle}>Bot Notulis akan bergabung dan merekam rapat Anda secara otomatis.</Text>
+        </PageHeader>
 
         <View style={styles.split}>
           <View style={styles.card}>
@@ -176,11 +176,11 @@ export default function BuatRapatScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.sm, width: "100%" },
 
   title: { ...type.h1, fontSize: 24, color: colors.ink },
-  subtitle: { ...type.body, color: colors.inkSoft, marginBottom: spacing.lg },
+  subtitle: { ...type.body, color: colors.inkSoft, marginTop: 2 },
 
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
 

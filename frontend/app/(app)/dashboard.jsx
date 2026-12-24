@@ -26,38 +26,25 @@ const QUICK_ACTIONS = [
   { icon: "upload", label: "Upload", note: "Transkripsi file lama", href: "/rapat/upload" },
   { icon: "shuffle", label: "Bandingkan Rapat", note: "AI side-by-side", href: "/perbandingan" },
   { icon: "search", label: "Knowledge Base", note: "Tanya dari rapat", href: "/knowledge-base" },
+  { icon: "bar-chart-2", label: "Laporan", note: "Statistik dan PDF", href: "/laporan" },
 ];
 
-const todayLabel = new Intl.DateTimeFormat("id-ID", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-}).format(new Date());
+const TIPS = [
+  "Sebut nama saat memberi tugas, misalnya “Asti, tolong rapikan daftar harga”. Notulis akan mencatatnya sebagai tugas Asti.",
+  "Ucapkan tenggatnya. Kata seperti “besok sore” atau “hari Jumat” ikut tercatat di action item.",
+  "Bicara bergantian saat rapat. Dua suara sekaligus bisa membuat kata hilang dari transkrip.",
+  "Beri nama rapat sesuai topiknya, supaya mudah dicari lagi.",
+];
 
 function buildInsight(meeting, summary) {
-  const open = (summary?.action_items || []).filter((a) => !a.done);
-  const short = (t, n) => (t.length > n ? `${t.slice(0, n).trim()}...` : t);
-  if (open.length > 0) {
-    const items = open.slice(0, 3).map((a) => ({ task: short(a.task, 90), who: [a.assignee, a.due].filter(Boolean).join(", ") }));
-    return {
-      headline: `${open.length} action item belum selesai`,
-      detail: `Dari rapat ${meeting.title}`,
-      items,
-      more: Math.max(open.length - 3, 0),
-      cta: "Buka Rapat",
-      href: `/rapat/${meeting.id}`,
-    };
-  }
-  const decision = summary?.key_decisions?.[0];
-  if (decision) {
-    return { headline: "Keputusan dari rapat terakhir", detail: `${meeting.title}: ${short(decision, 140)}`, cta: "Buka Rapat", href: `/rapat/${meeting.id}` };
-  }
+  const text = summary?.short_summary || summary?.executive_summary?.split("\n")[0];
+  if (!text) return { label: "Tips rapat", text: TIPS[new Date().getDate() % TIPS.length] };
+  const open = (summary.action_items || []).filter((a) => !a.done).length;
   return {
-    headline: "Belum ada insight",
-    detail: "Insight muncul setelah rapat selesai diproses dan punya ringkasan.",
-    cta: "Mulai Rapat",
-    href: "/rapat/baru",
+    label: "Insight AI",
+    text: text.length > 420 ? `${text.slice(0, 420).trim()}...` : text,
+    note: [meeting.title, open && `${open} action item belum selesai`].filter(Boolean).join(" · "),
+    href: `/rapat/${meeting.id}`,
   };
 }
 
@@ -105,39 +92,33 @@ export default function DashboardScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flexShrink: 1 }}>
-            <Text style={styles.dateLabel}>{todayLabel.toUpperCase()}</Text>
-            <Text style={styles.greeting}>Selamat {greetingWord()}, {firstName(user?.name)}.</Text>
-          </View>
-          <View style={styles.headerActions}>
-            <Link href="/rapat/upload" asChild>
-              <Pressable style={styles.secondaryButton}>
-                <Feather name="upload" size={14} color={colors.ink} />
-                <Text style={styles.secondaryButtonLabel}>Upload</Text>
-              </Pressable>
-            </Link>
-            <Link href="/rapat/baru" asChild>
-              <Pressable style={styles.primaryButton}>
-                <Feather name="plus" size={14} color={colors.ink} />
-                <Text style={styles.primaryButtonLabel}>Mulai Rapat</Text>
-              </Pressable>
-            </Link>
-          </View>
-        </View>
-
         <InsightBanner
-          eyebrow="Dari rapat terakhir"
-          headline={insight?.headline || "Memuat..."}
-          detail={insight?.detail || " "}
-          items={insight?.items}
-          more={insight?.more}
-          ctaLabel={insight?.cta || "Buka Rapat"}
-          onPressCta={() => insight && router.push(insight.href)}
-        />
+          label={insight?.label || "Insight AI"}
+          text={insight?.text || "Memuat..."}
+          note={insight?.note}
+          onPress={insight?.href && (() => router.push(insight.href))}
+        >
+          <View style={styles.headerRow}>
+            <Text style={styles.greeting}>Selamat {greetingWord()}, {firstName(user?.name)}.</Text>
+            <View style={styles.headerActions}>
+              <Link href="/rapat/upload" asChild>
+                <Pressable style={styles.secondaryButton}>
+                  <Feather name="upload" size={14} color={colors.ink} />
+                  <Text style={styles.secondaryButtonLabel}>Upload</Text>
+                </Pressable>
+              </Link>
+              <Link href="/rapat/baru" asChild>
+                <Pressable style={styles.primaryButton}>
+                  <Feather name="plus" size={14} color={colors.ink} />
+                  <Text style={styles.primaryButtonLabel}>Mulai Rapat</Text>
+                </Pressable>
+              </Link>
+            </View>
+          </View>
+        </InsightBanner>
         <View style={styles.statGrid}>
           <StatCard icon="mic" value={String(total)} label="Total Rapat" onPress={() => router.push("/rapat")} />
-          <StatCard icon="clock" value={`${totalDurationHours} jam`} label="Total Durasi" />
+          <StatCard icon="clock" value={totalDurationHours} unit="jam" label="Total Durasi" />
           <StatCard icon="check-circle" value={String(completed)} label="Selesai Diproses" delta={successRate} deltaColor={colors.goldDeep} />
           <StatCard icon="alert-circle" value={String(failed)} label="Rapat Gagal" deltaColor={colors.danger} onPress={() => router.push("/rapat?f=failed")} />
         </View>
@@ -174,9 +155,10 @@ export default function DashboardScreen() {
             </View>
           </View>
 
-          <View style={styles.sideCol}>
           <View style={styles.sidePanel}>
-            <Text style={styles.panelTitle}>Aksi Cepat</Text>
+            <View style={styles.panelHeader}>
+              <Text style={styles.panelTitle}>Aksi Cepat</Text>
+            </View>
             <View style={styles.actionList}>
               {QUICK_ACTIONS.map((action) => (
                 <Link key={action.label} href={action.href} asChild>
@@ -194,7 +176,6 @@ export default function DashboardScreen() {
               ))}
             </View>
           </View>
-          </View>
         </View>
       </View>
     </ScrollView>
@@ -203,12 +184,11 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: spacing.md },
-  dateLabel: { ...type.eyebrow, color: colors.inkFaint },
-  greeting: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 2 },
+  headerRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
+  greeting: { ...type.h1, fontSize: 24, color: colors.ink, flexShrink: 1 },
   headerActions: { flexDirection: "row", gap: spacing.sm },
 
   secondaryButton: {
@@ -236,7 +216,7 @@ const styles = StyleSheet.create({
 
   statGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
 
-  mainGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "flex-start" },
+  mainGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
 
   meetingsPanel: {
     flex: 2.4,
@@ -252,7 +232,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    height: 46,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -263,17 +243,21 @@ const styles = StyleSheet.create({
   meetingsState: { padding: spacing.xl, alignItems: "center" },
   meetingsStateText: { ...type.body, color: colors.inkFaint },
 
-  sideCol: { flex: 1, minWidth: 280, gap: spacing.md },
   sidePanel: {
+    flex: 1,
+    minWidth: 280,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    overflow: "hidden",
   },
-  actionList: { gap: 2 },
+  actionList: { flexGrow: 1 },
   actionRow: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,

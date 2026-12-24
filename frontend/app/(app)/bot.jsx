@@ -2,6 +2,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { PageHeader } from "@/components/PageHeader";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getAdminQueue, getAdminWorkers } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -46,13 +47,12 @@ export default function BotScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View>
-          <Text style={styles.eyebrow}>SUPER ADMIN</Text>
+        <PageHeader here="Bot Perekam">
           <Text style={styles.title}>Bot Perekam</Text>
           <Text style={styles.description}>
             Keadaan bot perekam, antrean rapat, dan pemrosesan hasil rapat. Halaman ini diperbarui otomatis tiap beberapa detik.
           </Text>
-        </View>
+        </PageHeader>
 
         <Text style={styles.sectionLabel}>Bot Perekam</Text>
         <View style={styles.card}>
@@ -122,10 +122,9 @@ export default function BotScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
-  eyebrow: { ...type.eyebrow, color: colors.inkFaint },
-  title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },
+  title: { ...type.h1, fontSize: 24, color: colors.ink },
   description: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 60 * 8 },
   sectionLabel: { ...type.eyebrow, color: colors.inkFaint, marginTop: spacing.md },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },

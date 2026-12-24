@@ -1,3 +1,4 @@
+import time
 from datetime import date
 
 from . import auth_store, billing_store, storage, usage_store
@@ -26,7 +27,17 @@ def teams_usage() -> list[dict]:
     return [{**r, "minutes": round(float(r["minutes"]), 1)} for r in rows]
 
 
+_cache = (0.0, None)
+
+
 def get_stats() -> dict:
+    global _cache
+    if _cache[1] is None or time.monotonic() - _cache[0] > 60:
+        _cache = (time.monotonic(), _compute_stats())
+    return _cache[1]
+
+
+def _compute_stats() -> dict:
     meetings = counts_by_period()
     meetings_daily = daily_counts()
     plan_counts = billing_store.count_active_by_plan()

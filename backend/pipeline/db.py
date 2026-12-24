@@ -116,11 +116,11 @@ def system():
 
 def _connect_app():
     conn = psycopg2.connect(os.environ["DATABASE_URL_APP"])
+    conn.autocommit = True
     with conn.cursor() as cur:
         cur.execute("SELECT rolbypassrls OR rolsuper FROM pg_roles WHERE rolname = current_user")
         if cur.fetchone()[0]:
             print("[db] PERINGATAN: DATABASE_URL_APP memakai peran yang melewati RLS, kebijakan tidak berlaku")
-    conn.commit()
     return conn
 
 
@@ -136,9 +136,7 @@ def _query_as_user(user_id: str, sql: str, params, fetch):
                 with _app_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                     prefix = cur.mogrify("SELECT set_config('app.user_id', %s, true); ", (user_id,)).decode()
                     cur.execute((prefix.replace("%", "%%") if params is not None else prefix) + sql, params)
-                    result = fetch(cur)
-                _app_conn.commit()
-                return result
+                    return fetch(cur)
             except (psycopg2.OperationalError, psycopg2.InterfaceError):
                 try:
                     _app_conn.close()
@@ -147,10 +145,6 @@ def _query_as_user(user_id: str, sql: str, params, fetch):
                 _app_conn = None
                 if attempt == 2:
                     raise
-            except Exception:
-                if _app_conn is not None:
-                    _app_conn.rollback()
-                raise
 
 
 def _query(sql: str, params, fetch):

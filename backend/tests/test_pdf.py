@@ -19,7 +19,9 @@ assert report_pdf.generate_comparison_report(meetings[0], meetings[0], "User").s
 panjang = {**meetings[0], "summary": {**meetings[0]["summary"], "executive_summary": "Pokok <pembahasan> & keputusan.\n\n" * 200}}
 notulen = report_pdf.generate_meeting_report(panjang, "User")
 assert notulen.startswith(b"%PDF") and notulen.count(b"/Type /Page\n") > 1
-assert len(report_pdf._meeting_cell(panjang, full=True)) > len(report_pdf._meeting_cell(panjang)) + 100
+tugas = [{"task": "Kirim <draf>", "assignee": "Ani", "due": "Jumat", "done": False}, {"task": None, "done": True}]
+for ringkasan in ({}, None, {"executive_summary": "Sama.", "short_summary": "Sama."}, {"action_items": tugas}):
+    assert report_pdf.generate_meeting_report({**meetings[0], "summary": ringkasan}, "User").startswith(b"%PDF")
 padat = {**meetings[0], "summary": {**meetings[0]["summary"], "key_decisions": ["Keputusan yang cukup panjang soal jadwal"] * 40}}
 assert report_pdf.generate_comparison_report(padat, padat, "User").startswith(b"%PDF")
 print("ok")

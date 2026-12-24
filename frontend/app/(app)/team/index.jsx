@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
+import { PageHeader } from "@/components/PageHeader";
 import { CreateTeamPanel, UpsellPanel } from "@/components/team/CreateTeam";
 import { TeamView } from "@/components/team/TeamView";
 import { styles } from "@/components/team/styles";
@@ -7,21 +8,19 @@ import { colors } from "@/constants/theme";
 import { getBillingStatus, getMyTeam } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-function PageHeader({ title, count, description }) {
+function TeamHeader({ title, count, description }) {
   return (
-    <View style={styles.headerRow}>
-      <View style={{ flex: 1 }}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title}>{title}</Text>
-          {count != null && (
-            <View style={styles.countBadge}>
-              <Text style={styles.countBadgeLabel}>{count}</Text>
-            </View>
-          )}
-        </View>
-        <Text style={styles.description}>{description}</Text>
+    <PageHeader here="Team">
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>{title}</Text>
+        {count != null && (
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeLabel}>{count}</Text>
+          </View>
+        )}
       </View>
-    </View>
+      <Text style={styles.description}>{description}</Text>
+    </PageHeader>
   );
 }
 
@@ -57,7 +56,7 @@ export default function TeamScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <PageHeader
+        <TeamHeader
           title="Team"
           count={status === "done" && teamData ? teamData.members.length : null}
           description="Kelola anggota team dan bagikan hasil rapat."

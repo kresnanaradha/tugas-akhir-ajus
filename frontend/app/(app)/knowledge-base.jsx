@@ -22,10 +22,10 @@ const KIND_COLOR = {
 };
 
 const EXAMPLE_QUERIES = [
-  "Keputusan penting minggu ini",
-  "Siapa yang bertanggung jawab atas testing?",
-  "Progress fitur RAG",
-  "Masalah yang dilaporkan soal speaker detection",
+  "Keputusan apa saja yang sudah diambil?",
+  "Apa rencana selanjutnya?",
+  "Kendala apa yang dibahas?",
+  "Apa yang disepakati soal anggaran?",
 ];
 
 function ResultCard({ result }) {
@@ -173,6 +173,9 @@ export default function KnowledgeBaseScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
         <View style={{ alignItems: "center" }}>
+          <View style={styles.heroIcon}>
+            <Feather name="search" size={24} color={colors.goldDeep} />
+          </View>
           <Text style={styles.title}>Knowledge Base</Text>
           <Text style={[styles.heroSubtitle, { textAlign: "center" }]}>Cari apapun dari rapat yang sudah Anda simpan ke Knowledge Base.</Text>
         </View>
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...shadow.card,
   },
+  heroIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   heroSubtitle: { ...type.body, color: colors.inkSoft, marginTop: 2 },
 
   title: { ...type.h1, fontSize: 24, color: colors.ink, marginTop: 4 },

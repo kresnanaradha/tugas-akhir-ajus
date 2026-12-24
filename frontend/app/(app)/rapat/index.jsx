@@ -3,6 +3,7 @@ import { Link, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
+import { PageHeader } from "@/components/PageHeader";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getMeeting, listMeetings } from "@/lib/api";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
@@ -181,27 +182,27 @@ export default function RapatScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
       <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title}>Rapat</Text>
-              {status === "done" && meetings.length > 0 && (
-                <View style={styles.countBadge}>
-                  <Text style={styles.countBadgeLabel}>{meetings.length}</Text>
-                </View>
-              )}
-            </View>
-            <Text style={styles.description}>
-              Daftar rapat yang direkam bot, transkrip otomatis, dan ringkasan AI-nya.
-            </Text>
+        <PageHeader
+          here="Daftar Rapat"
+          action={
+            <Link href="/rapat/baru" asChild>
+              <Pressable style={styles.newButton}>
+                <Feather name="plus" size={14} color={colors.ink} />
+                <Text style={styles.newButtonLabel}>Rapat Baru</Text>
+              </Pressable>
+            </Link>
+          }
+        >
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>Rapat</Text>
+            {status === "done" && meetings.length > 0 && (
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeLabel}>{meetings.length}</Text>
+              </View>
+            )}
           </View>
-          <Link href="/rapat/baru" asChild>
-            <Pressable style={styles.newButton}>
-              <Feather name="plus" size={14} color={colors.ink} />
-              <Text style={styles.newButtonLabel}>Rapat Baru</Text>
-            </Pressable>
-          </Link>
-        </View>
+          <Text style={styles.description}>Daftar rapat yang direkam bot, transkrip otomatis, dan ringkasan AI-nya.</Text>
+        </PageHeader>
 
         <View style={styles.split}>
           <View style={styles.listCol}>
@@ -287,10 +288,9 @@ export default function RapatScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
+  scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   content: { gap: spacing.md, width: "100%" },
 
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.lg },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { ...type.h1, fontSize: 24, color: colors.ink },
   countBadge: {

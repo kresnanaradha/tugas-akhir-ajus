@@ -97,6 +97,7 @@ export const getBillingStatus = () => api("/billing/status");
 export const startCheckout = (plan) => api("/billing/checkout", "POST", { plan });
 export const cancelPendingCheckout = () => changesPlan(api("/billing/checkout/cancel", "POST"));
 // turun ke Free di akhir periode
+export const getSavedCard = () => api("/billing/card");
 export const cancelSubscription = () => changesPlan(api("/billing/cancel", "POST"));
 // riwayat tagihan siklus, terbaru dulu: [{plan, amount, status: "paid"|"failed", created_at}]
 export const getTransactions = () => api("/billing/transactions");

@@ -1,26 +1,35 @@
+import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, type } from "@/constants/theme";
 
-export function InsightBanner({ eyebrow, headline, detail, items, ctaLabel, onPressCta }) {
+// items: [{ task, who }] tampil sebagai kartu sendiri di kanan (pindah ke bawah kalau layarnya sempit)
+export function InsightBanner({ eyebrow, headline, detail, items, more, ctaLabel, onPressCta }) {
   return (
     <View style={styles.banner}>
       <View style={styles.ring1} />
       <View style={styles.ring2} />
-      <Text style={styles.eyebrow}>{eyebrow}</Text>
-      <Text style={styles.headline}>{headline}</Text>
-      <Text style={styles.detail}>{detail}</Text>
+      <View style={styles.intro}>
+        <Text style={styles.eyebrow}>{eyebrow}</Text>
+        <Text style={styles.headline}>{headline}</Text>
+        <Text style={styles.detail}>{detail}</Text>
+        <Pressable style={styles.cta} onPress={onPressCta}>
+          <Text style={styles.ctaLabel}>{ctaLabel}</Text>
+          <Text style={styles.ctaArrow}>↗</Text>
+        </Pressable>
+      </View>
       {items?.length ? (
         <View style={styles.items}>
-          {items.map((t, i) => (
-            <Text key={i} style={styles.item}>{t}</Text>
+          {items.map((item, i) => (
+            <View key={i} style={styles.item}>
+              <Feather name="square" size={15} color={colors.goldDeep} />
+              <Text style={styles.task}>{item.task}</Text>
+              {item.who ? <Text style={styles.who}>{item.who}</Text> : null}
+            </View>
           ))}
+          {more ? <Text style={styles.more}>dan {more} lainnya</Text> : null}
         </View>
       ) : null}
-      <Pressable style={styles.cta} onPress={onPressCta}>
-        <Text style={styles.ctaLabel}>{ctaLabel}</Text>
-        <Text style={styles.ctaArrow}>↗</Text>
-      </Pressable>
     </View>
   );
 }
@@ -30,7 +39,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
     borderRadius: radius.lg,
     padding: spacing.xl,
-    gap: 6,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing.xl,
     overflow: "hidden",
     position: "relative",
   },
@@ -53,11 +65,31 @@ const styles = StyleSheet.create({
     borderRadius: 35,
     backgroundColor: "rgba(27,31,43,0.08)",
   },
+  intro: { flex: 1, minWidth: 260, gap: 6 },
   eyebrow: { ...type.eyebrow, color: colors.goldDeep, textTransform: "uppercase" },
   headline: { ...type.h1, color: colors.ink, marginTop: 6, maxWidth: 460 },
   detail: { ...type.body, color: colors.inkSoft, marginTop: 2, maxWidth: 460 },
-  items: { gap: 3, marginTop: 6, maxWidth: 560 },
-  item: { ...type.body, color: colors.ink },
+  items: { flex: 1.5, minWidth: 280, gap: spacing.sm },
+  item: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+  },
+  task: { ...type.body, color: colors.ink, flex: 1 },
+  who: {
+    ...type.small,
+    color: colors.goldDeep,
+    fontWeight: "600",
+    backgroundColor: colors.goldSoft,
+    borderRadius: radius.pill,
+    paddingVertical: 2,
+    paddingHorizontal: 10,
+  },
+  more: { ...type.small, color: colors.ink, fontWeight: "600" },
   cta: {
     flexDirection: "row",
     alignItems: "center",

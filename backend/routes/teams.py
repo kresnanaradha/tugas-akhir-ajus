@@ -11,6 +11,10 @@ from .common import login_required
 bp = Blueprint("teams", __name__)
 
 
+def _is_owner(team_id: str, user_id: str) -> bool:
+    return (team_store.get_team(team_id) or {}).get("owner_id") == user_id
+
+
 @bp.get("/teams/me")
 @login_required
 def get_my_team():
@@ -99,6 +103,9 @@ def leave_team():
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"]:
         return jsonify({"error": "Anda belum tergabung dalam team apa pun"}), 400
+    # paket Team anggota berasal dari pemilik, dan team harus selalu punya admin
+    if _is_owner(user["team_id"], user["id"]) and len(team_store.list_members(user["team_id"])) > 1:
+        return jsonify({"error": "Pemilik team tidak bisa keluar selagi masih ada anggota lain. Keluarkan anggota dulu."}), 400
     team_store.remove_member(session["user_id"])
     return jsonify({"left": True})
 
@@ -112,6 +119,8 @@ def remove_team_member(user_id):
         return jsonify({"error": "Hanya admin team yang bisa mengeluarkan anggota"}), 403
     if target is None or target["team_id"] != admin["team_id"]:
         return jsonify({"error": "Pengguna bukan anggota team ini"}), 404
+    if _is_owner(admin["team_id"], user_id):
+        return jsonify({"error": "Pemilik team tidak bisa dikeluarkan"}), 400
     team_store.remove_member(user_id)
     return jsonify({"removed": True})
 
@@ -128,5 +137,7 @@ def update_team_member_role(user_id):
     role = (request.get_json(silent=True) or {}).get("role")
     if role not in ("admin", "member"):
         return jsonify({"error": "role harus 'admin' atau 'member'"}), 400
+    if role != "admin" and _is_owner(admin["team_id"], user_id):
+        return jsonify({"error": "Pemilik team selalu menjadi admin"}), 400
     team_store.set_role(user_id, admin["team_id"], role)
     return jsonify({"role": role})

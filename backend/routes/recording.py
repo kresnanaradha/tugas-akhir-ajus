@@ -129,7 +129,7 @@ def job_status(job_id):
 def job_stop(job_id):
     """Hentikan rekaman lebih awal. Yang sudah terekam tetap diproses seperti biasa."""
     record = meetings_store.get_meeting(job_id)
-    if record is None:
+    if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Job not found or no longer recording"}), 404
     if not common.can_edit_meeting(record):
         return jsonify(common.NOT_OWNER[0]), common.NOT_OWNER[1]
@@ -159,7 +159,7 @@ def upload():
     # file disimpan lokal dulu (dipakai untuk memetakan waktu), lalu naik ke R2 sebelum diproses supaya Replicate bisa membacanya
     out_dir = Path(os.getenv("RECORDINGS_DIR", "recordings")) / "videos"
     out_dir.mkdir(parents=True, exist_ok=True)
-    meeting_id = f"Upload_{int(time.time())}"
+    meeting_id = f"Upload_{uuid.uuid4().hex}"  # bukan jam: dua unggahan di detik yang sama akan berbagi satu rapat
     local_recording_path = str(out_dir / f"{meeting_id}{ext}")
     file.save(local_recording_path)
 

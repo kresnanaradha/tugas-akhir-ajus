@@ -82,14 +82,19 @@ assert login("orang_lain").get("/billing/transactions").get_json() == []
 SESS = {"sess_a": "alice"}
 
 
+def fake_activate(sql, params=()):
+    if "UPDATE subscriptions s SET" in sql:  # activate_subscription
+        return {"id": SESS[params[-1]], "old_plan_id": None} if params[-1] in SESS else None
+    return fake_fetch_one(sql, params)
+
+
 def fake_fetch_value(sql, params=()):
-    if "SET status = 'active'" in sql:  # activate_subscription
-        return SESS.get(params[-1])
     if "SELECT plan FROM subscriptions WHERE id" in sql:
         return next((v["plan"] for v in SUBS.values() if v["id"] == params[0]), None)
 
 
 billing_store.fetch_value = fake_fetch_value
+billing_store.fetch_one = fake_activate
 act = {"event": "payment_session.completed", "data": {"payment_session_id": "sess_a", "id": "ps1"}}
 before = len(rows)
 assert hook(act).status_code == 200

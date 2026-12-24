@@ -69,6 +69,8 @@ def admin_users_create():
     role = data.get("role") or "user"
     if not email or not password or not name:
         return jsonify({"error": "email, password, dan nama wajib diisi"}), 400
+    if not common.valid_email(email):
+        return jsonify({"error": "Format email tidak valid"}), 400
     if len(password) < 8:
         return jsonify({"error": "Password minimal 8 karakter"}), 400
     if role not in auth_store.ROLES:

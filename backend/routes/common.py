@@ -1,6 +1,7 @@
 """Dipakai banyak route: konfigurasi, cek login, hak lihat/ubah rapat, dan kuota paket."""
 
 import os
+import re
 import time
 from datetime import datetime, timedelta
 from functools import wraps
@@ -36,6 +37,10 @@ def clear_attempts(key: str) -> None:
         join_queue._get_client().delete(f"notulis:rl:{key}")
     except Exception as e:
         print(f"[ratelimit] reset gagal, dilewati: {e}")
+
+
+def valid_email(email) -> bool:
+    return isinstance(email, str) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email.strip()) is not None
 
 
 # kosong atau 0 = tanpa batas, rekaman berhenti sendiri (host keluar, bot sendirian, hening)

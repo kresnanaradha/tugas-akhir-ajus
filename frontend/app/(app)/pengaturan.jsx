@@ -12,7 +12,8 @@ import { ConfirmModal } from "@/components/ConfirmModal";
 
 // satu kolom teks dengan tombol Simpan dan umpan balik sendiri, dipakai untuk Nama / Email / Nomor Telepon. Mengandaikan initialValue
 // sudah dimuat (layout hanya merender setelah user ada). allowEmpty membuat kolom opsional seperti telepon bisa dikosongkan
-function EditableField({ label, initialValue, keyboardType, allowEmpty, onSave }) {
+function EditableField({ label, initialValue, keyboardType, allowEmpty, needsPassword, onSave }) {
+  const [password, setPassword] = useState("");
   const [value, setValue] = useState(initialValue);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +25,8 @@ function EditableField({ label, initialValue, keyboardType, allowEmpty, onSave }
     setError("");
     setSaved(false);
     try {
-      await onSave(value.trim());
+      await onSave(value.trim(), password);
+      setPassword("");
       setSaved(true);
     } catch (e) {
       setError(e.message || "Gagal menyimpan");
@@ -56,6 +58,15 @@ function EditableField({ label, initialValue, keyboardType, allowEmpty, onSave }
           {saving ? <ActivityIndicator size="small" color={colors.ink} /> : <Text style={styles.smallButtonLabel}>Simpan</Text>}
         </Pressable>
       </View>
+      {needsPassword && changed && (
+        <PasswordInput
+          style={styles.fieldInput}
+          placeholder="Password saat ini, untuk mengganti email"
+          placeholderTextColor={colors.inkFaint}
+          value={password}
+          onChangeText={setPassword}
+        />
+      )}
       {!!error && <Text style={styles.errorText}>{error}</Text>}
       {saved && <Text style={styles.savedText}>Tersimpan.</Text>}
     </View>
@@ -159,7 +170,8 @@ function ProfileCard() {
         label="EMAIL"
         initialValue={user?.email || ""}
         keyboardType="email-address"
-        onSave={(email) => updateProfile({ email }).then(updateUser)}
+        needsPassword
+        onSave={(email, current_password) => updateProfile({ email, current_password }).then(updateUser)}
       />
 
       <View style={styles.divider} />

@@ -18,6 +18,8 @@ def auth_register():
     email, password, name = data.get("email"), data.get("password"), data.get("name")
     if not email or not password or not name:
         return jsonify({"error": "email, password, dan name wajib diisi"}), 400
+    if not common.valid_email(email):
+        return jsonify({"error": "Format email tidak valid"}), 400
     if len(password) < 8:
         return jsonify({"error": "Password minimal 8 karakter"}), 400
 
@@ -80,6 +82,18 @@ def auth_me():
     return jsonify(user)
 
 
+def _check_current_password(me: dict, password):
+    """None kalau password saat ini benar, selain itu respons error. Tebakan salah dibatasi seperti login."""
+    key = f"password:{me['id']}"
+    if common.too_many_attempts(key, _LOGIN_MAX):
+        return jsonify({"error": "Terlalu banyak percobaan. Coba lagi dalam 15 menit."}), 429
+    if not password or auth_store.verify_login(me["email"], str(password)) is None:
+        common.count_attempt(key, _LOGIN_WINDOW_S)
+        return jsonify({"error": "Password saat ini salah"}), 403
+    common.clear_attempts(key)
+    return None
+
+
 @bp.patch("/auth/me")
 @login_required
 def update_own_profile():
@@ -90,6 +104,15 @@ def update_own_profile():
         return jsonify({"error": "Nama tidak boleh kosong"}), 400
     if email is not None and not str(email).strip():
         return jsonify({"error": "Email tidak boleh kosong"}), 400
+    if email is not None:
+        if not common.valid_email(email):
+            return jsonify({"error": "Format email tidak valid"}), 400
+        # email adalah jalan untuk mereset password, jadi sesi yang dibajak tidak boleh cukup untuk menggantinya
+        me = auth_store.get_user(session["user_id"])
+        if email.strip().lower() != me["email"]:
+            error = _check_current_password(me, data.get("current_password"))
+            if error:
+                return error
     try:
         user = auth_store.update_user(
             session["user_id"],
@@ -169,8 +192,8 @@ def change_own_password():
         return jsonify({"error": "Password saat ini dan password baru wajib diisi"}), 400
     if len(new_password) < 8:
         return jsonify({"error": "Password baru minimal 8 karakter"}), 400
-    me = auth_store.get_user(session["user_id"])
-    if auth_store.verify_login(me["email"], current_password) is None:
-        return jsonify({"error": "Password saat ini salah"}), 403
+    error = _check_current_password(auth_store.get_user(session["user_id"]), current_password)
+    if error:
+        return error
     auth_store.set_password(session["user_id"], new_password)
     return jsonify({"ok": True})

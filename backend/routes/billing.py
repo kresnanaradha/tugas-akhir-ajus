@@ -1,5 +1,6 @@
 """/billing/*: paket langganan lewat Xendit (checkout, batal, webhook)."""
 
+import hmac
 import os
 import uuid
 from datetime import datetime
@@ -8,7 +9,7 @@ import requests
 from flask import Blueprint, jsonify, request, session
 
 from pipeline import auth_store, billing_store
-from pipeline.xendit_client import create_subscription_session, deactivate_recurring_plan
+from pipeline.xendit_client import create_subscription_session, deactivate_recurring_plan, get_saved_card
 
 from . import common
 from .common import login_required
@@ -71,15 +72,33 @@ def billing_checkout_cancel():
 @bp.post("/billing/cancel")
 @login_required
 def billing_cancel():
-    """Turun ke Free di akhir periode berbayar. Menonaktifkan plan Xendit menghentikan tagihan berikutnya,
-    jadi ulangi manual kalau itu gagal."""
-    plan_id = billing_store.cancel_subscription(session["user_id"])
+    """Turun ke Free di akhir periode berbayar. Plan Xendit dinonaktifkan dulu: kalau gagal, pembatalan tidak disimpan,
+    supaya user tidak mengira sudah berhenti padahal masih ditagih."""
+    plan_id = billing_store.recurring_plan_id(session["user_id"])
     if plan_id:
         try:
             deactivate_recurring_plan(plan_id)
-        except requests.HTTPError as e:
+        except requests.RequestException as e:
             print(f"[billing] failed to deactivate Xendit plan {plan_id}: {e}")
+            return jsonify({"error": "Gagal menghentikan tagihan di Xendit, paket belum dibatalkan. Coba lagi."}), 424
+        billing_store.cancel_subscription(session["user_id"])
     return jsonify(billing_store.get_subscription(session["user_id"]))
+
+
+@bp.get("/billing/card")
+@login_required
+def billing_card():
+    """Kartu yang dipakai untuk tagihan bulanan milik user ini, dibaca langsung dari Xendit dan tidak disimpan di
+    database. {"card": null} kalau tidak ada, langganannya sudah dibatalkan, atau Xendit tidak bisa dihubungi."""
+    sub = billing_store.get_subscription(session["user_id"])
+    plan_id = sub.get("xendit_plan_id")
+    if not plan_id or sub["plan"] == "free" or sub["cancel_at_period_end"]:
+        return jsonify({"card": None})
+    try:
+        return jsonify({"card": get_saved_card(plan_id)})
+    except requests.RequestException as e:
+        print(f"[billing] gagal membaca kartu tersimpan: {e}")
+        return jsonify({"card": None})
 
 
 @bp.get("/billing/transactions")
@@ -100,8 +119,9 @@ def _event_ref(event: dict) -> str:
 def billing_webhook():
     """Event siklus Xendit, diverifikasi dengan token statis dari dashboard. Nama field-nya perkiraan dari dokumen mereka,
     event mentahnya dicetak supaya bisa dicek."""
-    token = request.headers.get("x-callback-token")
-    if not token or token != os.environ.get("XENDIT_WEBHOOK_TOKEN"):
+    token = request.headers.get("x-callback-token") or ""
+    expected = os.environ.get("XENDIT_WEBHOOK_TOKEN") or ""
+    if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
         return jsonify({"error": "invalid webhook token"}), 401
 
     event = request.get_json(force=True) or {}
@@ -113,9 +133,15 @@ def billing_webhook():
         session_id = data.get("payment_session_id") or data.get("id")
         plan_id = data.get("recurring_plan_id")
         if session_id:
-            user_id = billing_store.activate_subscription(session_id, plan_id)
+            user_id, old_plan_id = billing_store.activate_subscription(session_id, plan_id)
             if user_id:
                 billing_store.record_activation(user_id, _event_ref(event), data.get("amount"))
+            if old_plan_id:
+                # ganti paket: tagihan paket lama baru dihentikan setelah paket baru lunas
+                try:
+                    deactivate_recurring_plan(old_plan_id)
+                except requests.RequestException as e:
+                    print(f"[billing] PERINGATAN: plan lama {old_plan_id} belum nonaktif, hentikan manual di Xendit: {e}")
     elif event_type == "recurring.cycle.succeeded":
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")
         if plan_id:

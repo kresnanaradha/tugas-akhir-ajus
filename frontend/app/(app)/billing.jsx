@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
-import { cancelPendingCheckout, cancelSubscription, getBillingStatus, getTransactions, startCheckout } from "@/lib/api";
+import { cancelPendingCheckout, cancelSubscription, getBillingStatus, getSavedCard, getTransactions, startCheckout } from "@/lib/api";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { XenditForm } from "@/components/XenditForm";
 
@@ -63,6 +63,7 @@ const tanggal = (iso) => new Intl.DateTimeFormat("id-ID", { day: "numeric", mont
 export default function BillingScreen() {
   const [subscription, setSubscription] = useState(null);
   const [transactions, setTransactions] = useState([]);
+  const [card, setCard] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [pendingPlan, setPendingPlan] = useState(null); // tombol paket mana yang sedang diklik
   const [actionError, setActionError] = useState("");
@@ -89,6 +90,7 @@ export default function BillingScreen() {
   // riwayat hanya pelengkap: kalau gagal dimuat, daftarnya cukup kosong
   useEffect(() => {
     getTransactions().then(setTransactions).catch(() => {});
+    getSavedCard().then((r) => setCard(r.card)).catch(() => {});
   }, []);
 
   async function handleUpgrade(plan) {
@@ -129,7 +131,8 @@ export default function BillingScreen() {
   // sendiri yang belum dibayar): backend sudah menghitungnya di subscription.plan, jadi jangan ditimpa jadi Free
   const inherited = !!subscription?.inherited_from_team;
   const currentPlan = inherited ? subscription.plan : subscription?.status === "active" ? subscription.plan : "free";
-  const statusNote = subscription ? STATUS_LABEL[subscription.status] : null;
+  const hasPending = subscription?.status === "pending" || !!subscription?.pending_plan;
+  const statusNote = subscription ? STATUS_LABEL[subscription.status] || (hasPending ? STATUS_LABEL.pending : null) : null;
   // Tagihan sudah berhenti (plan berulang Xendit dinonaktifkan begitu
   // dijadwalkan) - ini murni "kamu tetap punya akses sampai...".
   const scheduledCancel = subscription?.status === "active" && subscription?.cancel_at_period_end;
@@ -157,7 +160,7 @@ export default function BillingScreen() {
               color={subscription.status === "past_due" ? colors.danger : colors.inkFaint}
             />
             <Text style={styles.noticeText}>{statusNote}</Text>
-            {subscription.status === "pending" && (
+            {hasPending && (
               <Pressable onPress={dropPendingCheckout}>
                 <Text style={{ ...type.small, color: colors.goldDeep, fontWeight: "700" }}>Batalkan</Text>
               </Pressable>
@@ -264,6 +267,16 @@ export default function BillingScreen() {
         {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
         {!!sdkKey && (
           <XenditForm sdkKey={sdkKey} onDone={() => router.push("/checkout-sukses")} onCancel={closeForm} />
+        )}
+
+        {!!card && (
+          <View style={styles.noticeBox}>
+            <Feather name="credit-card" size={14} color={colors.inkFaint} />
+            <Text style={styles.noticeText}>
+              Tagihan bulanan dibayar dengan kartu <Text style={{ fontWeight: "700" }}>{card.network} •••• {card.last4}</Text>,
+              berlaku sampai {card.expiry_month}/{card.expiry_year}.
+            </Text>
+          </View>
         )}
 
         <View style={styles.membersCard}>

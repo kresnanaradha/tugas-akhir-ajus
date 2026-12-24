@@ -61,6 +61,28 @@ def create_subscription_session(reference_id: str, plan_amount: int, email: str,
     return resp.json()
 
 
+def _get(path: str, api_version: str) -> dict:
+    resp = requests.get(f"{_BASE_URL}{path}", auth=_auth(), headers={"api-version": api_version}, timeout=15)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def get_saved_card(plan_id: str) -> dict | None:
+    """Kartu peringkat pertama milik sebuah plan berulang: {network, last4, expiry_month, expiry_year}, None kalau tidak
+    ada. Plan hanya menyimpan id token, rinciannya (sudah tersamar dari Xendit) diambil dari token itu."""
+    tokens = _get(f"/recurring/plans/{plan_id}", "2026-01-01").get("payment_tokens") or []
+    if not tokens:
+        return None
+    first = min(tokens, key=lambda t: t.get("rank") or 1)
+    token = _get(f"/v3/payment_tokens/{first['payment_token_id']}", "2024-11-11")
+    card = (token.get("channel_properties") or {}).get("card_details") or {}
+    number = card.get("masked_card_number")
+    if not number:
+        return None
+    return {"network": card.get("network"), "last4": number[-4:],
+            "expiry_month": card.get("expiry_month"), "expiry_year": card.get("expiry_year")}
+
+
 def deactivate_recurring_plan(plan_id: str) -> dict:
     """Hentikan tagihan berikutnya untuk sebuah plan (docs.xendit.co/apidocs/deactivate-subscription-plan-2)."""
     resp = requests.post(f"{_BASE_URL}/recurring/plans/{plan_id}/deactivate", auth=_auth(), timeout=15)

@@ -22,7 +22,7 @@ export default function CheckoutSuksesScreen() {
       getBillingStatus()
         .then((data) => {
           setSubscription(data);
-          if (data.status === "active") return; // selesai - paket terkonfirmasi
+          if (data.status === "active" && !data.pending_plan) return; // selesai - paket terkonfirmasi
           if (Date.now() >= deadlineRef.current) {
             setTimedOut(true);
             return;
@@ -41,7 +41,8 @@ export default function CheckoutSuksesScreen() {
     return () => clearTimeout(pollTimer.current);
   }, []);
 
-  const confirmed = subscription?.status === "active";
+  // ganti paket: paket lama masih "active" selama paket baru menunggu webhook
+  const confirmed = subscription?.status === "active" && !subscription?.pending_plan;
 
   return (
     <View style={styles.screen}>

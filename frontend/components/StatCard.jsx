@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
@@ -9,11 +10,16 @@ function valueSize(text) {
 }
 
 // onPress opsional: kartu yang bisa diklik (mis. Rapat Gagal membuka daftar yang sudah difilter)
-export function StatCard({ value, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
+export function StatCard({ icon, value, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
   const size = valueSize(value);
   const Wrapper = onPress ? Pressable : View;
   return (
-    <Wrapper style={[styles.card, style]} onPress={onPress}>
+    <Wrapper style={[styles.card, icon && styles.cardWithIcon, style]} onPress={onPress}>
+      {icon ? (
+        <View style={styles.icon}>
+          <Feather name={icon} size={16} color={colors.goldDeep} />
+        </View>
+      ) : null}
       <Text style={[styles.value, { fontSize: size, lineHeight: Math.round(size * 1.18) }]} numberOfLines={1} ellipsizeMode="tail">
         {value}
       </Text>
@@ -38,6 +44,16 @@ const styles = StyleSheet.create({
     justifyContent: "center", // kartu yang diregangkan setinggi tetangga yang lebih tinggi tetap menaruh teksnya di tengah
     ...shadow.card,
   },
+  icon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    backgroundColor: colors.goldSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.xs,
+  },
+  cardWithIcon: { justifyContent: "flex-start" }, // ikon antar kartu tetap sejajar walau ada yang punya baris delta
   value: { ...type.stat, fontSize: 34, lineHeight: 40, color: colors.ink, fontVariant: ["tabular-nums"] },
   label: { ...type.small, color: colors.inkSoft },
   delta: { ...type.small, fontWeight: "600", marginTop: 2 },

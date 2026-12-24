@@ -69,7 +69,8 @@ def rename_meeting(meeting_id):
     _, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
-    title = str((request.get_json(silent=True) or {}).get("title") or "").strip()
+    # baris baru dirapikan: nama rapat dipakai di subjek email, yang menolaknya
+    title = " ".join(str((request.get_json(silent=True) or {}).get("title") or "").split())
     if not title:
         return jsonify({"error": "Nama rapat tidak boleh kosong"}), 400
     if len(title) > _MAX_TITLE:
@@ -283,7 +284,7 @@ def knowledge_base_search():
 def share_meeting_with_team(meeting_id):
     """Opt in per rapat ({"enabled": bool}), ada di team tidak otomatis membagikan apa pun."""
     record = meetings_store.get_meeting(meeting_id)
-    if record is None:
+    if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Meeting not found"}), 404
     if record.get("user_id") != session["user_id"]:
         return jsonify({"error": "Hanya pemilik rapat yang bisa membagikannya"}), 403
@@ -327,7 +328,7 @@ def delete_meeting_route(meeting_id):
     """Hapus folder R2, potongan Knowledge Base, dan baris db. Hanya pemilik atau super admin, dan tidak saat rapat
     masih berjalan. Baris usage tetap ada supaya total biaya admin tidak menyusut."""
     record = meetings_store.get_meeting(meeting_id)
-    if record is None:
+    if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Meeting not found"}), 404
     if session.get("role") != "super_admin" and record.get("user_id") != session["user_id"]:
         return jsonify({"error": "Hanya pemilik rapat yang bisa menghapusnya"}), 403

@@ -36,25 +36,18 @@ CREATE INDEX IF NOT EXISTS transactions_user_idx ON transactions (user_id, creat
 """
 register_schema(_TABLE_SQL)
 
-# apa yang boleh tiap paket, None = tanpa batas. Dijalankan di app.py (_check_meeting_quota, _join). max_duration_minutes
-# Free hanya batas teknis untuk bot yang nyangkut, menit mingguan yang menentukan pemrosesan AI
 PLAN_LIMITS = {
     "free": {"meetings_per_month": 5, "max_duration_minutes": 180, "minutes_per_week": 60},
     "pro": {"meetings_per_month": None, "max_duration_minutes": None, "minutes_per_week": None},
     "team": {"meetings_per_month": None, "max_duration_minutes": None, "minutes_per_week": None},
 }
 
-# IDR per bulan, Free tidak punya checkout. Ada di sini supaya admin_stats bisa memakainya untuk MRR
 PLAN_PRICES = {"pro": 99_000, "team": 299_000}
 
-# tagihan gagal masih boleh memakai paket selama ini setelah periode berbayar habis, sesudahnya Free
 PAST_DUE_GRACE_DAYS = 7
 
 
 def count_active_by_plan() -> dict:
-    """{"pro": N, "team": N} langganan aktif per paket, untuk MRR. Seperti get_subscription(), baris yang periode
-    batalnya sudah lewat tidak aktif walau kolom status-nya belum diperbarui."""
-
     rows = fetch_all(
         """
         SELECT plan, COUNT(*) AS n FROM subscriptions
@@ -67,15 +60,12 @@ def count_active_by_plan() -> dict:
 
 
 def _apply_effective_state(row: dict) -> None:
-    """Paket yang berlaku saat ini, dihitung saat dibaca (tanpa cron): pembatalan terjadwal berlaku saat periode berbayar
-    selesai, tunggakan turun ke Free setelah masa tenggang, dan checkout pertama yang belum dibayar ('pending') belum
-    mendapat apa-apa."""
     period_end = row.get("current_period_end")
     if row["cancel_at_period_end"] and period_end and period_end < datetime.now():
         row["plan"] = "free"
         row["status"] = "canceled"
     if row["status"] == "past_due" and period_end and period_end + timedelta(days=PAST_DUE_GRACE_DAYS) < datetime.now():
-        row["plan"] = "free"  # status tetap past_due supaya peringatan di halaman Billing tetap tampil
+        row["plan"] = "free"
     if row["status"] == "pending":
         row["plan"] = "free"
 
@@ -83,7 +73,6 @@ def _apply_effective_state(row: dict) -> None:
 def get_subscription(account_id: str) -> dict:
     row = fetch_one("SELECT * FROM subscriptions WHERE id = %s", (account_id,))
     if row is None:
-        # tanpa baris = belum pernah bayar apa pun, itu Free
         return {"id": account_id, "plan": "free", "status": "active", "current_period_end": None, "cancel_at_period_end": False}
     _apply_effective_state(row)
     period_end = row.get("current_period_end")
@@ -93,9 +82,6 @@ def get_subscription(account_id: str) -> dict:
 
 
 def team_plans(user_id: str | None = None) -> dict[str, str]:
-    """{user_id: paket} untuk user yang pemilik team-nya punya paket Team aktif (anggota berbagi paketnya). Satu query, atau
-    isi user_id untuk satu user."""
-
     rows = fetch_all(
         """
         SELECT u.id AS user_id, s.plan, s.status, s.cancel_at_period_end, s.current_period_end
@@ -113,7 +99,6 @@ def team_plans(user_id: str | None = None) -> dict[str, str]:
 
 
 def effective_plan(user_id: str) -> tuple[str, bool]:
-    """(paket, diwarisi_dari_team): paket berbayar milik user sendiri, kalau tidak paket Team milik pemilik team-nya."""
     own = get_subscription(user_id)["plan"]
     if own != "free":
         return own, False
@@ -121,8 +106,6 @@ def effective_plan(user_id: str) -> tuple[str, bool]:
 
 
 def plans_by_user() -> dict[str, str]:
-    """{user_id: paket} untuk semua yang punya baris langganan, dalam satu query. Tanpa baris berarti Free."""
-
     rows = fetch_all("SELECT id, plan, status, cancel_at_period_end, current_period_end FROM subscriptions")
     for r in rows:
         _apply_effective_state(r)
@@ -130,10 +113,6 @@ def plans_by_user() -> dict[str, str]:
 
 
 def start_checkout(plan: str, session_id: str, account_id: str, plan_id: str | None = None) -> None:
-    """Catat checkout yang dimulai di kolom pending_*. Paket yang sedang berlaku tidak disentuh sampai webhook
-    payment_session.completed datang. Akun tanpa baris dibuat berstatus 'pending' (belum punya paket apa pun).
-    `plan_id` (plan berulang Xendit) sudah ada sejak sesi dibuat."""
-
     execute(
         """
         INSERT INTO subscriptions (id, plan, status, pending_plan, pending_session_id, pending_plan_id, updated_at)
@@ -147,8 +126,6 @@ def start_checkout(plan: str, session_id: str, account_id: str, plan_id: str | N
 
 
 def clear_pending(account_id: str) -> None:
-    """Buang checkout yang belum dibayar. Baris yang isinya hanya checkout itu dihapus, paket yang sudah berjalan tetap."""
-
     execute("DELETE FROM subscriptions WHERE id = %s AND status = 'pending'", (account_id,))
     execute(
         "UPDATE subscriptions SET pending_plan = NULL, pending_session_id = NULL, pending_plan_id = NULL WHERE id = %s",
@@ -157,10 +134,6 @@ def clear_pending(account_id: str) -> None:
 
 
 def activate_subscription(session_id: str, plan_id: str | None = None, period_days: int = 30) -> tuple[str | None, str | None]:
-    """webhook payment_session.completed: pindahkan checkout yang menunggu (dicocokkan lewat id sesi) jadi paket aktif.
-    `plan_id` dari webhook menimpa yang disimpan saat checkout. Mengembalikan (id akun, id plan Xendit lama yang harus
-    dinonaktifkan pemanggil), (None, None) kalau tidak ada yang cocok, misalnya webhook terkirim ulang."""
-
     row = fetch_one(
         """
         UPDATE subscriptions s SET
@@ -177,8 +150,6 @@ def activate_subscription(session_id: str, plan_id: str | None = None, period_da
 
 
 def extend_subscription(plan_id: str, period_days: int = 30) -> None:
-    """recurring.cycle.succeeded: majukan current_period_end satu siklus dan hapus past_due."""
-
     execute(
         "UPDATE subscriptions SET status = 'active', current_period_end = %s, updated_at = %s WHERE xendit_plan_id = %s",
         (datetime.now() + timedelta(days=period_days), datetime.now(), plan_id),
@@ -186,8 +157,6 @@ def extend_subscription(plan_id: str, period_days: int = 30) -> None:
 
 
 def mark_past_due(plan_id: str) -> None:
-    """recurring.cycle.failed - semua percobaan ulang untuk siklus ini habis."""
-
     execute("UPDATE subscriptions SET status = 'past_due', updated_at = %s WHERE xendit_plan_id = %s", (datetime.now(), plan_id))
 
 
@@ -203,23 +172,15 @@ def _insert_transaction(user_id: str, plan: str, status: str, ref: str, amount: 
 
 
 def record_transaction(plan_id: str, status: str, ref: str, amount: int | None = None) -> None:
-    """Catat satu tagihan siklus ('paid' atau 'failed') milik pemilik plan Xendit itu. `ref` unik per kejadian, panggilan
-    kedua dengan ref yang sama diabaikan. Tanpa baris langganan yang cocok tidak ada yang dicatat. `amount` kosong =
-    harga paket."""
-
     try:
         sub = fetch_one("SELECT id, plan FROM subscriptions WHERE xendit_plan_id = %s", (plan_id,))
         if sub:
             _insert_transaction(sub["id"], sub["plan"], status, ref, int(float(amount or PLAN_PRICES.get(sub["plan"], 0))))
     except Exception as e:
-        # webhook-nya sendiri sudah memperbarui langganan, riwayat gagal tercatat tidak boleh membuat Xendit mengulang
         print(f"[billing] transaksi tidak tercatat: {e}")
 
 
 def record_activation(user_id: str, ref: str, amount: int | None = None) -> None:
-    """Catat pembayaran checkout yang baru selesai (payment_session.completed) sebagai 'paid'. Jumlahnya dari webhook,
-    0 kalau tidak disebut: tagihan pertama baru jatuh pada anchor_date, jendela 3D Secure menunjukkan 0,00."""
-
     try:
         plan = fetch_value("SELECT plan FROM subscriptions WHERE id = %s", (user_id,))
         if plan:
@@ -229,8 +190,6 @@ def record_activation(user_id: str, ref: str, amount: int | None = None) -> None
 
 
 def list_transactions(user_id: str, limit: int = 50) -> list[dict]:
-    """Riwayat tagihan satu user, terbaru dulu."""
-
     return fetch_all(
         "SELECT plan, amount, status, created_at FROM transactions WHERE user_id = %s ORDER BY created_at DESC LIMIT %s",
         (user_id, limit),
@@ -238,13 +197,8 @@ def list_transactions(user_id: str, limit: int = 50) -> list[dict]:
 
 
 def recurring_plan_id(account_id: str) -> str | None:
-    """Id plan berulang Xendit dari paket yang sedang berjalan, None kalau tidak ada yang bisa dibatalkan."""
-
     return fetch_value("SELECT xendit_plan_id FROM subscriptions WHERE id = %s", (account_id,))
 
 
 def cancel_subscription(account_id: str) -> None:
-    """"Turunkan ke Free": user tetap punya paket berbayar sampai current_period_end (get_subscription melaporkan
-    Free setelah itu). Panggil hanya setelah plan Xendit berhasil dinonaktifkan."""
-
     execute("UPDATE subscriptions SET cancel_at_period_end = TRUE, updated_at = %s WHERE id = %s", (datetime.now(), account_id))

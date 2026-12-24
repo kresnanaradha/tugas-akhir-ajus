@@ -30,7 +30,6 @@ ALTER TABLE meetings ADD COLUMN IF NOT EXISTS source_meeting_id TEXT;
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS ended_at TIMESTAMP;
 """
 register_schema(_TABLE_SQL)
-# recording NOT NULL (menghapusnya membuat Supabase macet), jadi '' berarti "belum ada rekaman"
 
 
 def start_meeting(
@@ -41,9 +40,6 @@ def start_meeting(
     url: str | None = None,
     user_id: str | None = None,
 ) -> None:
-    """Masukkan baris saat join dimulai (belum ada rekaman) supaya daftar bisa menampilkannya sedang berjalan.
-    meeting_id adalah id job, jadi /jobs/<id> dan /meetings/<id> memakai id yang sama."""
-
     execute(
         """
         INSERT INTO meetings (id, platform, title, created_at, status, recording, estimated_participants, url, user_id)
@@ -54,16 +50,11 @@ def start_meeting(
     )
 
 
-# tautan yang sama dianggap rapat yang sama selama bot masih bergabung atau merekam, ditambah beberapa menit setelah rekaman
-# berakhir (untuk yang terlambat memasukkan tautan). Lebih lama dari itu tautan berulang (rapat mingguan, ruang Zoom pribadi)
-# adalah rapat baru dan tidak boleh memberi seseorang transkrip lama.
 _SHARE_MINUTES_AFTER_END = 30
 
 
-@system()  # lintas pengguna: rapat milik orang lain dengan tautan sama
+@system()
 def find_meeting_by_url(url: str) -> dict | None:
-    """Rapat sumber (bukan salinan) non-gagal untuk tautan ini yang masih berjalan atau baru berakhir, supaya _join()
-    tidak memulai bot kedua untuk rapat yang sama. Percobaan yang gagal tidak dihitung, jadi mencoba ulang mulai dari awal."""
     row = fetch_one(
         """
         SELECT * FROM meetings
@@ -71,16 +62,12 @@ def find_meeting_by_url(url: str) -> dict | None:
             AND (status IN ('joining', 'recording', 'stopping') OR ended_at > %s)
         ORDER BY created_at DESC LIMIT 1
         """,
-        # batasnya dihitung di sini, bukan NOW() database: ended_at ditulis dengan jam server (datetime.now()), sedangkan
-        # NOW() mengikuti zona waktu database (Supabase UTC) sehingga jendelanya bisa melebar beberapa jam
         (url, datetime.now() - timedelta(minutes=_SHARE_MINUTES_AFTER_END)),
     )
     return _with_iso_date(row) if row else None
 
 
 def create_follower(source: dict, user_id: str) -> str:
-    """Buat rapat salinan milik user_id untuk rapat sumber dan kembalikan id-nya. Statusnya mengikuti sumber
-    (kecuali selesai, itu diisi followers.finish_follower setelah hasilnya tersalin)."""
     follower_id = uuid.uuid4().hex
     status = "processing" if source["status"] == "completed" else source["status"]
     execute(
@@ -96,27 +83,23 @@ def create_follower(source: dict, user_id: str) -> str:
 
 
 def find_follower(source_id: str, user_id: str) -> str | None:
-    """Id rapat salinan milik user ini untuk rapat sumber, kalau sudah ada (tautan ditempel dua kali)."""
     return fetch_value("SELECT id FROM meetings WHERE source_meeting_id = %s AND user_id = %s", (source_id, user_id))
 
 
-@system()  # salinan itu milik pengguna lain
+@system()
 def list_followers(source_id: str) -> list[dict]:
-    """Rapat salinan dari sumber ini yang hasilnya belum tersalin."""
     return fetch_all("SELECT * FROM meetings WHERE source_meeting_id = %s AND status <> 'completed'", (source_id,))
 
 
-@system()  # menghitung baris milik semua pengguna
+@system()
 def recording_refs(recording: str, exclude_id: str) -> int:
-    """Berapa rapat lain yang memakai berkas rekaman yang sama (sumber dan salinannya berbagi satu berkas)."""
     return fetch_value("SELECT COUNT(*) FROM meetings WHERE recording = %s AND id <> %s", (recording, exclude_id))
 
 
-# yang ikut disalin ke rapat salinan saat sumbernya berubah. Status "completed" tidak: itu diisi setelah hasilnya tersalin
 _MIRRORED = ("recording", "duration_minutes", "ended_at")
 
 
-@system()  # mengubah salinan milik pengguna lain
+@system()
 def _mirror_to_followers(meeting_id: str, fields: dict) -> None:
     mirror = {col: val for col, val in fields.items() if col in _MIRRORED}
     if fields.get("status") not in (None, "completed"):
@@ -130,7 +113,6 @@ def _mirror_to_followers(meeting_id: str, fields: dict) -> None:
 
 
 def update_meeting(meeting_id: str, **fields) -> None:
-    """Ubah kolom pada baris yang sudah ada (status selama join berjalan, rekaman, durasi...)."""
     if fields:
         set_clause = ", ".join(f"{col} = %s" for col in fields)
         execute(f"UPDATE meetings SET {set_clause} WHERE id = %s", (*fields.values(), meeting_id))
@@ -138,16 +120,12 @@ def update_meeting(meeting_id: str, **fields) -> None:
 
 
 def delete_meeting(meeting_id: str) -> None:
-    with system():  # salinan milik pengguna lain dilepas dari sumber yang dihapus
+    with system():
         execute("UPDATE meetings SET source_meeting_id = NULL WHERE source_meeting_id = %s", (meeting_id,))
     execute("DELETE FROM meetings WHERE id = %s", (meeting_id,))
 
 
 def list_meetings(user_id: str | None = None) -> list[dict]:
-    """Semua rapat (user_id=None, hanya admin), atau milik user ini (termasuk rapat salinan), dan
-    rapat teman yang dibagikan pemiliknya ke team. Baris dari sebelum login (user_id NULL) hanya tampil
-    di tampilan tanpa filter."""
-
     if user_id is None:
         rows = fetch_all("SELECT * FROM meetings ORDER BY created_at DESC")
     else:
@@ -168,17 +146,12 @@ def list_meetings(user_id: str | None = None) -> list[dict]:
 
 
 def count_own_this_month(user_id: str) -> int:
-    """Rapat milik user ini yang dimulai bulan ini, untuk batas bulanan Free."""
-
     return fetch_value(
         "SELECT COUNT(*) FROM meetings WHERE user_id = %s AND created_at >= date_trunc('month', %s::timestamp)", (user_id, date.today())
     )
 
 
 def recorded_minutes_since(user_id: str, since: datetime) -> float:
-    """Menit rekaman bot milik user ini sejak `since`, untuk jatah mingguan Free. Upload (tanpa url) dan
-    rekaman yang disimpan tanpa diproses (status "limited") tidak dihitung."""
-
     return float(fetch_value(
         "SELECT COALESCE(SUM(duration_minutes), 0) FROM meetings "
         "WHERE user_id = %s AND url IS NOT NULL AND source_meeting_id IS NULL AND status <> 'limited' AND created_at >= %s",
@@ -187,9 +160,6 @@ def recorded_minutes_since(user_id: str, since: datetime) -> float:
 
 
 def counts_by_period(user_id: str | None = None) -> dict:
-    """today / this_week / this_month / total / completed / failed, untuk semua (admin) atau satu user.
-    Minggu mulai hari Senin (date_trunc Postgres)."""
-
     return fetch_one(
         f"""
         SELECT
@@ -207,9 +177,6 @@ def counts_by_period(user_id: str | None = None) -> dict:
 
 
 def daily_counts(days: int = 14, user_id: str | None = None) -> list[dict]:
-    """[{"date": "YYYY-MM-DD", "count": N}] untuk `days` hari terakhir, yang terlama dulu. generate_series mempertahankan
-    hari tanpa rapat."""
-
     rows = fetch_all(
         f"""
         SELECT d::date AS day, COALESCE(COUNT(m.id), 0) AS n
@@ -225,8 +192,6 @@ def daily_counts(days: int = 14, user_id: str | None = None) -> list[dict]:
 
 
 def platform_counts(user_id: str | None = None) -> dict:
-    """{"google_meet": N, "zoom": N, "upload": N}"""
-
     rows = fetch_all(
         f"""
         SELECT platform, COUNT(*) AS n FROM meetings
@@ -239,8 +204,6 @@ def platform_counts(user_id: str | None = None) -> dict:
 
 
 def total_duration_minutes(user_id: str | None = None) -> float:
-    """Total menit rekaman (upload tidak punya durasi dan tidak menambah apa-apa)."""
-
     return float(fetch_value(
         f"""
         SELECT COALESCE(SUM(duration_minutes), 0) FROM meetings

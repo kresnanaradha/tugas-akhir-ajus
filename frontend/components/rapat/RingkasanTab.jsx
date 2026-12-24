@@ -7,21 +7,15 @@ import { generateShortSummary, replaceActionItems, setKnowledgeBase, toggleActio
 
 import { styles } from "./styles";
 
-const POKOK_LINES = 9; // baris yang tampil saat diciutkan kalau tinggi kolom kiri belum terukur (layar sempit)
-const POKOK_LONG_CHARS = 900; // di bawah ini teksnya pendek, tombol tidak perlu
-const POKOK_LINE_HEIGHT = 21; // sama dengan lineHeight styles.summaryText
-// tinggi kartu di luar teksnya: padding atas bawah + border + ikon header + jarak + tombol + jarak
+const POKOK_LINES = 9;
+const POKOK_LONG_CHARS = 900;
+const POKOK_LINE_HEIGHT = 21;
 const POKOK_CHROME = spacing.lg * 2 + 2 + 30 + spacing.sm + 18 + spacing.sm;
 
-// tab Pokok Pembahasan Rapat: ringkasan (dan tombol Knowledge Base), pokok pembahasan, topik, keputusan utama, dan
-// action item yang bisa dicentang, diubah, ditambah, dan dihapus
 export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
-  // layar lebar: topik, keputusan, dan action item di kiri, ringkasan di kanan. Layar sempit ditumpuk, ringkasan dulu
   const wideSummary = useWindowDimensions().width >= 1100;
-  // Pokok Pembahasan bisa sangat panjang dan menarik kolom kiri jadi kosong, jadi diciutkan dulu
   const [pokokOpen, setPokokOpen] = useState(false);
   const pokokLong = (meeting?.summary?.executive_summary || "").length > POKOK_LONG_CHARS;
-  // layar lebar: terciut sampai dasar kartunya sejajar dengan dasar kolom kiri (Action Items)
   const [sideH, setSideH] = useState(0);
   const [ringH, setRingH] = useState(0);
   const pokokLines =
@@ -32,15 +26,12 @@ export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
   const [kbError, setKbError] = useState("");
   const [shortBusy, setShortBusy] = useState(false);
   const [shortError, setShortError] = useState("");
-  // Editor action item: item mana yang sedang diedit (indeks, "new", atau null) + drafnya.
   const [editingItem, setEditingItem] = useState(null);
   const [itemDraft, setItemDraft] = useState({ task: "", assignee: "", due: "" });
   const [itemSaving, setItemSaving] = useState(false);
   const [itemError, setItemError] = useState("");
 
   function handleToggleActionItem(index) {
-    // optimistis, dan state lokal menang: permintaan membawa nilai yang diinginkan dan responsnya diabaikan (bisa lebih lama
-    // dari klik berikutnya), jadi centang cepat berturut-turut tidak saling membatalkan. Hanya item ini yang dikembalikan kalau gagal
     const done = !meeting.summary.action_items[index].done;
     const setDone = (value) =>
       setMeeting((m) => ({
@@ -161,7 +152,6 @@ export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
   return (
     (meeting.summary ? (
       <View style={styles.section}>
-        {/* row-reverse: kolom pertama di JSX (ringkasan) jatuh di kanan, kolom kedua (topik dkk) di kiri */}
         <View style={[styles.summaryGrid, wideSummary && styles.summaryGridWide]}>
         <View style={[styles.summaryMain, wideSummary && { flex: 3 }]}>
         <View style={styles.summaryCard} onLayout={(e) => setRingH(e.nativeEvent.layout.height)}>
@@ -261,7 +251,6 @@ export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
               renderItemForm(i)
             ) : (
               <View key={i} style={styles.actionItemRow}>
-                {/* seluruh sisi kiri (kotak centang dan teks) bisa diketuk, ikon kecil saja mudah terlewat */}
                 <Pressable style={styles.actionItemMain} onPress={() => canEdit && handleToggleActionItem(i)}>
                   <Feather
                     name={item.done ? "check-square" : "square"}

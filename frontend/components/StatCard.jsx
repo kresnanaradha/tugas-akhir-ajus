@@ -3,13 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
-// angka panjang (mis. "Rp 299.000") mengecil sesuai panjangnya, supaya tidak terpotong jadi "Rp 2..."
 function valueSize(text) {
   const n = String(text).length;
   return n <= 5 ? 32 : n <= 9 ? 22 : n <= 13 ? 18 : 16;
 }
 
-// onPress opsional: kartu yang bisa diklik (mis. Rapat Gagal membuka daftar yang sudah difilter)
 export function StatCard({ icon, value, label, delta, deltaColor = colors.inkFaint, style, onPress }) {
   const size = valueSize(value);
   const Wrapper = onPress ? Pressable : View;
@@ -32,7 +30,6 @@ export function StatCard({ icon, value, label, delta, deltaColor = colors.inkFai
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    // tanpa minimum, kartu yang diperas di kolom sempit memecah angka seperti "Rp 99.000" di tengah digit alih-alih barisnya yang membungkus
     minWidth: 130,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -41,7 +38,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
     gap: 4,
-    justifyContent: "center", // kartu yang diregangkan setinggi tetangga yang lebih tinggi tetap menaruh teksnya di tengah
+    justifyContent: "center",
     ...shadow.card,
   },
   icon: {
@@ -53,7 +50,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.xs,
   },
-  cardWithIcon: { justifyContent: "flex-start" }, // ikon antar kartu tetap sejajar walau ada yang punya baris delta
+  cardWithIcon: { justifyContent: "flex-start" },
   value: { ...type.stat, fontSize: 34, lineHeight: 40, color: colors.ink, fontVariant: ["tabular-nums"] },
   label: { ...type.small, color: colors.inkSoft },
   delta: { ...type.small, fontWeight: "600", marginTop: 2 },

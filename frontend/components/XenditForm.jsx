@@ -4,14 +4,12 @@ import { XenditComponents } from "xendit-components-web";
 
 import { colors, radius, spacing, type } from "@/constants/theme";
 
-// Form bayar Xendit sebagai pop-up di halaman sendiri. `sdkKey` dari POST /billing/checkout. Hasil akhirnya tetap
-// datang lewat webhook, event di sini hanya mengatur tampilan
 export function XenditForm({ sdkKey, onDone, onCancel }) {
-  const [box, setBox] = useState(null); // elemen tujuan; baru ada setelah Modal selesai dipasang
+  const [box, setBox] = useState(null);
   const sdk = useRef(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [action, setAction] = useState(false); // verifikasi (3D Secure) milik Xendit sedang tampil
+  const [action, setAction] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -19,7 +17,7 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
     const fail = () => setError("Form pembayaran gagal dimuat. Tutup lalu coba lagi.");
     let c;
     try {
-      c = new XenditComponents({ componentsSdkKey: sdkKey }); // melempar error kalau kuncinya salah format
+      c = new XenditComponents({ componentsSdkKey: sdkKey });
       sdk.current = c;
       c.addEventListener("submission-ready", () => setReady(true));
       c.addEventListener("submission-not-ready", () => setReady(false));
@@ -38,8 +36,6 @@ export function XenditForm({ sdkKey, onDone, onCancel }) {
   }, [sdkKey, box]);
 
   return (
-    // bukan <Modal>: Modal RN Web menahan klik dan fokus ke jendela lain, jadi jendela 3D Secure Xendit tidak bisa
-    // dipakai. Lapisan biasa ini disembunyikan (display none, bukan dilepas, supaya sesi SDK tetap hidup) selama verifikasi
     <View style={[styles.overlay, action && styles.overlayHidden]}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.card}>
           <Text style={styles.title}>Pilih metode pembayaran</Text>

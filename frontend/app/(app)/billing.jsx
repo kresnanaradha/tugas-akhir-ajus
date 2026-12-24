@@ -8,7 +8,6 @@ import { cancelPendingCheckout, cancelSubscription, getBillingStatus, getSavedCa
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { XenditForm } from "@/components/XenditForm";
 
-// harga dari PLAN_PRICES di app.py (yang ditagih checkout), batasnya mengikuti billing_store.PLAN_LIMITS. Jaga tetap sama
 const PLANS = [
   {
     key: "free",
@@ -51,7 +50,7 @@ const PLANS = [
 ];
 
 const STATUS_LABEL = {
-  active: null, // tidak ada yang perlu ditambahkan - lencana paket sudah cukup
+  active: null,
   pending: "Menunggu konfirmasi pembayaran...",
   past_due: "Pembayaran terakhir gagal. Tekan tombol paket di bawah untuk membayar lagi, bisa dengan kartu lain.",
   canceled: null,
@@ -65,10 +64,10 @@ export default function BillingScreen() {
   const [transactions, setTransactions] = useState([]);
   const [card, setCard] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [pendingPlan, setPendingPlan] = useState(null); // tombol paket mana yang sedang diklik
+  const [pendingPlan, setPendingPlan] = useState(null);
   const [actionError, setActionError] = useState("");
   const [confirmDowngradeOpen, setConfirmDowngradeOpen] = useState(false);
-  const [sdkKey, setSdkKey] = useState(null); // ada isinya = form bayar sedang terbuka
+  const [sdkKey, setSdkKey] = useState(null);
   const router = useRouter();
 
   function loadStatus() {
@@ -77,7 +76,6 @@ export default function BillingScreen() {
       .catch((e) => setLoadError(e.message || "Gagal memuat status langganan"));
   }
 
-  // checkout yang menunggu (form ditutup, atau sisa dari sebelumnya): buang daripada "menunggu" selamanya
   async function dropPendingCheckout() {
     try {
       setSubscription(await cancelPendingCheckout());
@@ -87,7 +85,6 @@ export default function BillingScreen() {
   }
 
   useEffect(loadStatus, []);
-  // riwayat hanya pelengkap: kalau gagal dimuat, daftarnya cukup kosong
   useEffect(() => {
     getTransactions().then(setTransactions).catch(() => {});
     getSavedCard().then((r) => setCard(r.card)).catch(() => {});
@@ -98,14 +95,13 @@ export default function BillingScreen() {
     setActionError("");
     try {
       const { components_sdk_key } = await startCheckout(plan);
-      setSdkKey(components_sdk_key); // form bayar Xendit tampil di bawah kartu paket
+      setSdkKey(components_sdk_key);
     } catch (e) {
       setActionError(e.message || "Gagal memulai checkout");
     }
     setPendingPlan(null);
   }
 
-  // form ditutup tanpa bayar: buang checkout yang menunggu
   function closeForm() {
     setSdkKey(null);
     dropPendingCheckout();
@@ -125,16 +121,10 @@ export default function BillingScreen() {
     }
   }
 
-  // hanya langganan "active" yang dihitung sebagai paket itu: "pending" berarti checkout dimulai tapi webhook
-  // belum mengonfirmasinya
-  // paket Team yang diwarisi dari team berlaku walau baris langganan milik user sendiri masih "pending" (checkout
-  // sendiri yang belum dibayar): backend sudah menghitungnya di subscription.plan, jadi jangan ditimpa jadi Free
   const inherited = !!subscription?.inherited_from_team;
   const currentPlan = inherited ? subscription.plan : subscription?.status === "active" ? subscription.plan : "free";
   const hasPending = subscription?.status === "pending" || !!subscription?.pending_plan;
   const statusNote = subscription ? STATUS_LABEL[subscription.status] || (hasPending ? STATUS_LABEL.pending : null) : null;
-  // Tagihan sudah berhenti (plan berulang Xendit dinonaktifkan begitu
-  // dijadwalkan) - ini murni "kamu tetap punya akses sampai...".
   const scheduledCancel = subscription?.status === "active" && subscription?.cancel_at_period_end;
   const periodEndLabel =
     scheduledCancel && subscription.current_period_end

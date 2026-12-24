@@ -1,7 +1,3 @@
-"""Transkripsi lewat Replicate (thomasmol/whisper-diarization: Whisper large-v3-turbo + pyannote community-1 di GPU).
-Replicate mengunduh rekaman dari url R2 bertanda tangan, jadi tidak ada file yang kita unggah. Hasilnya dirapikan
-oleh segments.finish."""
-
 import os
 import time
 
@@ -11,18 +7,15 @@ from . import segments, storage, usage_store
 
 _API = "https://api.replicate.com/v1"
 _POLL_S = 5
-_RETRY_S = 5  # jeda antar percobaan saat kena batas permintaan (429)
+_RETRY_S = 5
 _MAX_WAIT_S = 3 * 3600
 
 
 def _version() -> str:
-    # "pemilik/model:versi" atau hanya "versi", API membutuhkan hash versinya saja
     return os.environ["REPLICATE_MODEL"].rsplit(":", 1)[-1]
 
 
 def to_segments(output_segments: list[dict]) -> list[dict]:
-    """Segmen Replicate (speaker, text, start, end, words[word, start, end, speaker]) ke bentuk yang dipakai
-    segments.finish. Pembicara yang kosong jatuh ke milik segmennya, lalu SPEAKER_00."""
     out = []
     for seg in output_segments:
         speaker = seg.get("speaker") or "SPEAKER_00"
@@ -35,12 +28,11 @@ def to_segments(output_segments: list[dict]) -> list[dict]:
 
 
 def _run(file_url: str, num_speakers: int | None) -> dict:
-    """Buat prediksi dan tunggu sampai selesai. Mengembalikan prediksi yang sukses, melempar RuntimeError kalau gagal."""
     headers = {"Authorization": f"Bearer {os.environ['REPLICATE_API_TOKEN']}"}
     model_input = {"file_url": file_url}
     language = os.getenv("REPLICATE_LANGUAGE", "id").strip()
     if language:
-        model_input["language"] = language  # kosong = deteksi otomatis
+        model_input["language"] = language
     if num_speakers:
         model_input["num_speakers"] = num_speakers
     vocab = os.getenv("EXTRA_VOCAB", "").strip()
@@ -51,7 +43,7 @@ def _run(file_url: str, num_speakers: int | None) -> dict:
         resp = requests.post(f"{_API}/predictions", json={"version": _version(), "input": model_input}, headers=headers, timeout=60)
         if resp.status_code != 429:
             break
-        time.sleep(_RETRY_S)  # saldo di bawah US$5 dibatasi 6 permintaan per menit, tunggu sebentar lalu coba lagi
+        time.sleep(_RETRY_S)
     if not resp.ok:
         raise RuntimeError(f"Replicate menolak permintaan ({resp.status_code}): {resp.text[:300]}")
     prediction = resp.json()
@@ -69,7 +61,6 @@ def _run(file_url: str, num_speakers: int | None) -> dict:
 
 
 def transcribe(local_recording_path: str, meeting_id: str, recording_key: str, num_speakers: int | None = None) -> str:
-    """Transkripsi rekaman yang sudah ada di R2 (recording_key). File lokalnya hanya dipakai untuk memetakan waktu."""
     if not os.getenv("REPLICATE_API_TOKEN"):
         raise RuntimeError("REPLICATE_API_TOKEN kosong di .env, transkripsi tidak bisa berjalan")
     t0 = time.time()
@@ -79,7 +70,7 @@ def transcribe(local_recording_path: str, meeting_id: str, recording_key: str, n
     try:
         usage_store.log_gpu(meeting_id, seconds)
     except Exception as e:
-        print(f"[replicate] biaya tidak tercatat: {e}")  # pencatatan tidak boleh menggagalkan transkripsi
+        print(f"[replicate] biaya tidak tercatat: {e}")
     print(
         f"[replicate] selesai dalam {time.time() - t0:.0f}s, GPU {seconds:.0f}s (~US${seconds * usage_store.GPU_USD_PER_SECOND:.3f}), "
         f"{prediction['output'].get('num_speakers')} pembicara, bahasa {prediction['output'].get('language')}",

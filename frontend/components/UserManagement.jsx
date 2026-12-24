@@ -6,8 +6,6 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createUser, listUsers, resetUserPassword, updateUser } from "@/lib/api";
 
-// manajemen user super admin: daftar, tambah, nonaktifkan (bukan hapus, rapat menunjuk ke user), reset password.
-// Peran tidak bisa diubah (hanya ada satu super admin). Backend yang menegakkan semuanya, ini hanya menjalankannya
 const PLAN_LABEL = { free: "Free", pro: "Pro", team: "Team" };
 
 export function UserManagement({ currentUserId }) {
@@ -15,7 +13,7 @@ export function UserManagement({ currentUserId }) {
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [resetFor, setResetFor] = useState(null); // id user yang form reset-nya terbuka
+  const [resetFor, setResetFor] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -26,7 +24,6 @@ export function UserManagement({ currentUserId }) {
   }
   useEffect(load, []);
 
-  // Menjalankan satu aksi, lalu memuat ulang daftar; error apa pun ditampilkan di satu tempat.
   async function run(action, onDone) {
     setBusy(true);
     setError("");

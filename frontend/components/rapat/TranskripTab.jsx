@@ -8,14 +8,11 @@ import { formatBytes, formatElapsed } from "@/lib/transcript";
 import { SpeakerBadge } from "./SpeakerBadge";
 import { styles } from "./styles";
 
-// tab Transkrip: video rekaman di kiri, transkrip per baris di kanan. Baris yang sedang diputar disorot, klik baris
-// untuk melompat ke waktunya
 export function TranskripTab({ meeting, videoRef, currentTime, setCurrentTime, seekTo }) {
   return (
     <View style={styles.section}>
       <View style={styles.mediaGrid}>
         <View style={styles.videoCol}>
-          {/* <video> mentah (aplikasi web saja): kontrol bawaan browser menangani putar, geser, dan durasi */}
           <video
             ref={videoRef}
             controls
@@ -29,7 +26,6 @@ export function TranskripTab({ meeting, videoRef, currentTime, setCurrentTime, s
               {meeting.file_extension && meeting.file_size_bytes != null && " · "}
               {formatBytes(meeting.file_size_bytes) && `Ukuran: ${formatBytes(meeting.file_size_bytes)}`}
             </Text>
-            {/* <a download> mentah: unduhan file biasa */}
             <a href={getRecordingUrl(meeting.id)} download style={{ textDecorationLine: "none" }}>
               <View style={styles.downloadBtn}>
                 <Feather name="download" size={13} color={colors.ink} />
@@ -61,7 +57,6 @@ export function TranskripTab({ meeting, videoRef, currentTime, setCurrentTime, s
             </ScrollView>
           ) : meeting.fixed_transcript || meeting.transcript ? (
             <ScrollView style={styles.transcriptScroll}>
-              {/* transkrip perbaikan AI kalau ada, kalau tidak yang mentah */}
               <Text style={styles.plainTranscript}>{meeting.fixed_transcript || meeting.transcript}</Text>
             </ScrollView>
           ) : (

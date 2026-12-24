@@ -1,7 +1,3 @@
-"""Rapat salinan: User kedua yang memasukkan tautan yang sama dengan rapat yang sedang atau baru direkam tidak memicu bot
-kedua (hemat sumber daya, dua bot di rapat yang sama merekam hal yang sama). Ia mendapat rapat sendiri berisi salinan hasil
-rapat sumber, jadi perubahannya tidak mengganggu pemilik asli. Rekamannya tetap satu berkas yang ditunjuk bersama."""
-
 from . import artifacts, meetings_store, process
 
 
@@ -18,7 +14,6 @@ def _copy_artifacts(source_id: str, follower_id: str) -> None:
 
 
 def finish_follower(follower_id: str, source: dict) -> None:
-    """Salin hasil rapat sumber ke rapat salinan, tandai selesai, lalu kabari pemiliknya lewat email."""
     _copy_artifacts(source["id"], follower_id)
     meetings_store.update_meeting(
         follower_id, status="completed", recording=source["recording"], duration_minutes=source.get("duration_minutes")
@@ -29,8 +24,6 @@ def finish_follower(follower_id: str, source: dict) -> None:
 
 
 def copy_results(source_id: str) -> None:
-    """Dipanggil setelah rapat sumber selesai diproses: isi semua rapat salinan yang menunggu. Satu yang gagal tidak
-    menghentikan yang lain."""
     source = meetings_store.get_meeting(source_id)
     if source is None:
         return

@@ -1,9 +1,3 @@
-"""Semua instruksi (prompt) yang dikirim ke GPT-4o mini, di satu tempat supaya mudah dibaca dan diubah tanpa menyentuh
-kode pemanggilnya. Ditulis dalam bahasa Inggris karena model mengikutinya lebih konsisten, hasilnya tetap mengikuti
-bahasa transkrip. Pesan user (transkrip, jumlah kata, catatan nama pembicara) disusun di summarize.py."""
-
-# --- 1. Perbaikan transkrip (fix_transcript): memperbaiki salah dengar Whisper per baris
-
 FIX_TRANSCRIPT = (
     "You correct obvious speech-to-text errors in a meeting transcript (mostly "
     "Indonesian with some English terms): misheard or misspelled words, wrong "
@@ -15,7 +9,6 @@ FIX_TRANSCRIPT = (
     "When in doubt, leave the line out. Keep the same language."
 )
 
-# ditambahkan saat dipanggil supaya EXTRA_VOCAB dibaca segar
 FIX_NAMES = (
     " Names of people are often misheard too. If a word is clearly a garbled "
     "person's name given the context (for example someone being assigned a "
@@ -25,10 +18,7 @@ FIX_NAMES = (
     "rather than guessing. Known terms and names: {terms}."
 )
 
-# --- 2. Ringkasan rapat (summarize): tiga panggilan, narasi, data terstruktur, ringkasan singkat
 
-# narasi dan data terstruktur punya prompt pendek sendiri: satu prompt besar membuat gpt-4o-mini
-# mengikuti aturannya tidak konsisten
 NARRATIVE_SUMMARY = (
     "You write the executive summary of a meeting transcript, in the same "
     "language as the transcript. Give a complete, dense account of everything "
@@ -69,7 +59,6 @@ SUMMARY_DETAILS = (
     "null), and nothing that was not committed to."
 )
 
-# panggilan ketiga, ringkasan singkat untuk sekilas lihat (narasi berupa satu paragraf per topik)
 SHORT_SUMMARY = (
     "You write a short summary of a meeting transcript, in the same language as "
     "the transcript: 2 to 4 sentences, at most about 70 words, saying what the "
@@ -80,7 +69,6 @@ SHORT_SUMMARY = (
     "speakers at all. Plain text, one paragraph."
 )
 
-# --- 3. Perbandingan dua rapat (compare_meetings), dari ringkasannya, bukan transkrip
 
 COMPARE_MEETINGS = (
     "You compare two meetings from their summaries, in Indonesian. Return JSON with: "
@@ -98,7 +86,6 @@ COMPARE_MEETINGS = (
     "progress empty and say in the conclusion that it has too little content to compare."
 )
 
-# --- 4. Jawaban Knowledge Base (knowledge_base.answer): RAG, hanya dari potongan yang ditemukan
 
 KB_ANSWER = (
     "You answer a question about a team's past meetings using ONLY the excerpts "

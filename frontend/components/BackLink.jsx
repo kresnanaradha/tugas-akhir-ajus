@@ -4,8 +4,6 @@ import { Pressable, StyleSheet, Text } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
-// "kembali" sungguhan (ke mana pun user datang), kembali ke `fallbackHref` kalau tidak ada riwayat (dibuka lewat
-// tautan yang ditempel atau setelah refresh)
 export function BackLink({ label = "Kembali", fallbackHref = "/rapat" }) {
   return (
     <Pressable

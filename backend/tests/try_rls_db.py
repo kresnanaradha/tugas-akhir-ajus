@@ -1,10 +1,3 @@
-"""Uji manual RLS per pengguna terhadap Postgres SEMENTARA (jangan pernah ke database produksi: skrip ini membuat peran,
-kebijakan, dan data uji). Contoh dengan Docker:
-    docker run -d --name notulis-rls-test -e POSTGRES_PASSWORD=ujirls -e POSTGRES_DB=ujirls -p 127.0.0.1:55432:5432 postgres:16-alpine
-    DATABASE_URL=postgresql://postgres:ujirls@127.0.0.1:55432/ujirls python -m tests.try_rls_db
-Memeriksa dua hal: kebijakan menyaring baris walau kodenya tidak memakai WHERE, dan jalur lintas pengguna yang sah
-(system()) tetap jalan."""
-
 import os
 import sys
 from contextlib import contextmanager
@@ -22,7 +15,7 @@ APP_URL = f"postgresql://notulis_app:ujiapp@{parts.hostname}:{parts.port}{parts.
 
 from pipeline import auth_store, billing_store, db, meetings_store, team_store, usage_store  # noqa: E402,F401  (mendaftarkan skema)
 
-db.execute("SELECT 1")  # membuat tabel lewat koneksi penuh
+db.execute("SELECT 1")
 
 with psycopg2.connect(SUPER_URL) as c, c.cursor() as cur:
     cur.execute("SELECT 1 FROM pg_roles WHERE rolname = 'notulis_app'")
@@ -30,7 +23,7 @@ with psycopg2.connect(SUPER_URL) as c, c.cursor() as cur:
         cur.execute("CREATE ROLE notulis_app LOGIN NOBYPASSRLS PASSWORD 'ujiapp'")
 migration = (Path(__file__).resolve().parent.parent / "migrations" / "003_rls_per_pengguna.sql").read_text(encoding="utf8")
 db.execute(migration)
-db.execute(migration)  # aman diulang
+db.execute(migration)
 
 fails = []
 
@@ -54,7 +47,6 @@ def ids(rows):
     return sorted(r["id"] for r in rows)
 
 
-# ---- data uji, ditulis lewat koneksi penuh (tanpa user)
 db.execute("TRUNCATE api_usage, replicate_usage, meetings, team_invites, subscriptions, users, teams CASCADE")
 now = datetime.now()
 for uid, role in (("alice", "user"), ("bob", "user"), ("carol", "user"), ("dave", "user"), ("admin", "super_admin")):
@@ -74,7 +66,6 @@ for mid, owner, shared in (("m1", "alice", False), ("m2", "alice", True), ("m3",
 db.execute("INSERT INTO team_invites (token, team_id, created_by, created_at, expires_at) VALUES ('tok1', 'T1', 'alice', %s, %s)",
            (now, datetime(2100, 1, 1)))
 
-# ---- peran aplikasi tidak melewati RLS
 with psycopg2.connect(APP_URL) as c, c.cursor() as cur:
     cur.execute("SELECT rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user")
     check("peran notulis_app tidak melewati RLS", cur.fetchone() == (False, False))
@@ -83,10 +74,8 @@ with psycopg2.connect(APP_URL) as c, c.cursor() as cur:
 
 os.environ["DATABASE_URL_APP"] = APP_URL
 
-# ---- tanpa user: koneksi penuh, semua terlihat (login, webhook, worker)
 check("tanpa user: semua rapat terlihat", len(db.fetch_all("SELECT id FROM meetings")) == 5)
 
-# ---- meetings: query MENTAH tanpa WHERE (simulasi kode yang lupa menyaring)
 with as_user("alice"):
     check("alice melihat m1 dan m2 saja, walau tanpa WHERE", ids(db.fetch_all("SELECT id FROM meetings")) == ["m1", "m2"])
     check("get_meeting rapat orang lain = None", meetings_store.get_meeting("m3") is None)
@@ -109,11 +98,9 @@ with as_user("dave"):
 with as_user("admin"):
     check("Super Admin melihat semua rapat termasuk user_id NULL", len(db.fetch_all("SELECT id FROM meetings")) == 5)
 
-# nilai yang tadi coba diubah harus tidak berubah (dibaca lewat koneksi penuh)
 check("rapat carol tidak berubah", db.fetch_value("SELECT title FROM meetings WHERE id='m3'") == "m3")
 check("rapat alice tidak bisa diubah teman team", db.fetch_value("SELECT title FROM meetings WHERE id='m2'") == "m2")
 
-# ---- users
 with as_user("alice"):
     check("alice melihat dirinya dan bob (satu team)", ids(db.fetch_all("SELECT id FROM users")) == ["alice", "bob"])
 with as_user("carol"):
@@ -127,7 +114,6 @@ with as_user("carol"):
     auth_store.update_user("carol", name="Carol Baru")
 check("user mengubah profil sendiri", db.fetch_value("SELECT name FROM users WHERE id='carol'") == "Carol Baru")
 
-# ---- teams dan undangan
 with as_user("bob"):
     check("anggota melihat team-nya", team_store.get_team("T1") is not None)
     check("anggota melihat undangan team-nya", len(db.fetch_all("SELECT * FROM team_invites")) == 1)
@@ -144,7 +130,6 @@ with as_user("carol"):
     except psycopg2.errors.InsufficientPrivilege:
         check("non-anggota tidak bisa membuat undangan", True)
 
-# ---- jalur lintas pengguna yang sah (system)
 db.execute("UPDATE meetings SET status='recording' WHERE id='m3'")
 with as_user("dave"):
     found = meetings_store.find_meeting_by_url("https://zoom.us/j/m3")
@@ -177,7 +162,6 @@ with as_user("alice"):
     team_store.remove_member("alice")
 check("team kosong terhapus", db.fetch_value("SELECT COUNT(*) FROM teams") == 0)
 
-# ---- pembuatan team oleh user biasa
 with as_user("carol"):
     t = team_store.create_team("Tim Carol", "carol")
     check("carol membuat team dan langsung bisa membacanya", t and t["name"] == "Tim Carol")
@@ -188,15 +172,12 @@ with as_user("carol"):
     except psycopg2.errors.InsufficientPrivilege:
         check("tidak bisa membuat team atas nama orang lain", True)
 
-# ---- tabel non-tenant (usage, langganan) tetap bisa dipakai peran aplikasi
 with as_user("carol"):
     usage_store.log_gpu(None, 1.0)
     check("tabel non-tenant tetap bisa ditulis", db.fetch_value("SELECT COUNT(*) FROM replicate_usage") == 1)
 
-# ---- variabel tidak bocor antar permintaan: tanpa user lagi = koneksi penuh
 check("setelah blok user, query tanpa user kembali ke koneksi penuh", len(db.fetch_all("SELECT id FROM users")) == 5)
 
-# ---- DATABASE_URL_APP kosong = perilaku lama (user diabaikan)
 del os.environ["DATABASE_URL_APP"]
 with as_user("carol"):
     check("tanpa DATABASE_URL_APP user diabaikan (perilaku lama)", len(db.fetch_all("SELECT id FROM users")) == 5)

@@ -1,5 +1,3 @@
-"""Angka untuk halaman Laporan: rapat milik satu user saja (admin_stats.py adalah versi seluruh sistem)."""
-
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -8,14 +6,11 @@ from . import artifacts, auth_store, team_store
 from .db import fetch_all, system
 from .meetings_store import counts_by_period, daily_counts, list_meetings, platform_counts, total_duration_minutes
 
-# user_id -> (waktu_hitung, rekap). Membaca semua summary.json dari R2 itu lambat, jadi dibaca
-# paralel dan di-cache. ponytail: cache 60 detik per proses, dibersihkan saat action item berubah
 _rollup_cache: dict = {}
 _OPEN_ITEMS_LIMIT = 40
 
 
 def action_item_rollup(user_id: str) -> dict:
-    """Semua action item di seluruh rapat selesai milik user: total, per penanggung jawab, dan yang masih terbuka."""
     cached = _rollup_cache.get(user_id)
     if cached and time.time() - cached[0] < 60:
         return cached[1]
@@ -38,7 +33,6 @@ def action_item_rollup(user_id: str) -> dict:
                 {
                     "meeting_id": m["id"],
                     "meeting_title": m["title"],
-                    # posisi di action_items rapat itu, endpoint toggle membutuhkannya
                     "index": index,
                     "task": a.get("task"),
                     "assignee": a.get("assignee"),
@@ -66,14 +60,11 @@ def action_item_rollup(user_id: str) -> dict:
 
 
 def invalidate_action_item_cache(user_id: str) -> None:
-    """Dipanggil saat action item berubah, supaya halaman Laporan tidak menampilkan hitungan lama."""
     _rollup_cache.pop(user_id, None)
 
 
-@system()  # menghitung semua rapat anggota team, bukan hanya yang dibagikan (hanya angka, bukan isinya)
+@system()
 def team_usage(user_id: str) -> dict | None:
-    """Pemakaian team user (None kalau tidak punya team): rapat, bulan ini, dibagikan, dan menit, total
-    dan per anggota. Join gagal dikecualikan, dan yang keluar membawa rapatnya keluar dari angka."""
     user = auth_store.get_user(user_id)
     team = team_store.get_team(user["team_id"]) if user and user.get("team_id") else None
     if team is None:

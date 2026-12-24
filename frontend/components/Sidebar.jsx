@@ -35,20 +35,15 @@ const ADMIN_GROUP = {
   ],
 };
 
-// Sebuah halaman juga dihitung sebagai halaman item menunya kalau bersarang di bawahnya
-// (/rapat/baru, /rapat/<id>, /team/gabung/<token> ...).
 const isActive = (pathname, href) => pathname === href || pathname.startsWith(href + "/");
 
 const PLAN_LABEL = { free: "Free", pro: "Pro", team: "Team" };
 
-// Paket + kuota rekaman minggu ini (hanya Free; Pro/Team tanpa batas).
-// Dibaca ulang tiap pindah halaman supaya diperbarui setelah rekaman atau upgrade.
 function PlanCard({ pathname }) {
   const [sub, setSub] = useState(null);
   useEffect(() => {
     const load = () => getBillingStatus().then(setSub).catch(() => {});
     load();
-    // juga setelah aksi yang mengubah paket (api.js) dan saat tab kembali fokus
     window.addEventListener("notulis:plan-changed", load);
     window.addEventListener("focus", load);
     return () => {
@@ -97,13 +92,10 @@ function PlanCard({ pathname }) {
 export function Sidebar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
-  // super admin hanya mengelola sistem: grup Sistem saja, tanpa kartu paket dan Billing. User biasa tidak melihat grup Sistem
-  // (backend juga menolak rutenya)
   const isAdmin = user?.role === "super_admin";
   const groups = isAdmin ? [ADMIN_GROUP] : NAV_GROUPS;
 
   function handleLogout() {
-    // kirim dan lupakan, dan bersihkan auth lokal bagaimanapun supaya kerangka tidak tersangkut login kalau permintaannya gagal
     apiLogout().catch(() => {});
     signOut();
     router.replace("/login");

@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, type } from "@/constants/theme";
 
-// items: [{ task, who }] tampil sebagai kartu sendiri di kanan (pindah ke bawah kalau layarnya sempit)
 export function InsightBanner({ eyebrow, headline, detail, items, more, ctaLabel, onPressCta }) {
   return (
     <View style={styles.banner}>

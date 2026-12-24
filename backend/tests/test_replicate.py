@@ -1,7 +1,3 @@
-"""Transkripsi lewat Replicate: pemetaan hasilnya, polling, dan gagal dengan jelas kalau tidak bisa (tidak ada transkripsi
-lokal). Replicate dan R2 dipalsukan.
-
-Jalankan: python -m tests.test_replicate   (dari backend/)"""
 import os
 
 from pipeline import replicate_transcribe as rt
@@ -34,18 +30,15 @@ OUTPUT = {
     ],
 }
 
-# pemetaan: pembicara kata yang kosong jatuh ke milik segmennya
 mapped = rt.to_segments([{"speaker": "SPEAKER_01", "start": 0, "end": 1, "text": "a", "words": [{"word": "a", "start": 0, "end": 1}]}])
 assert mapped[0]["words"][0]["speaker"] == "SPEAKER_01"
 assert rt.to_segments([{"text": "x"}])[0]["speaker"] == "SPEAKER_00"
 
 os.environ["REPLICATE_API_TOKEN"] = "t"
 
-# versi diambil dari "pemilik/model:hash"
 os.environ["REPLICATE_MODEL"] = "a/b:abc123"
 assert rt._version() == "abc123"
 
-# _run: mengirim url, menunggu sampai selesai, dan mengirim petunjuk bahasa / jumlah pembicara
 rt._POLL_S = 0
 rt._RETRY_S = 0
 sent = {}
@@ -58,7 +51,6 @@ assert prediction["output"] is OUTPUT
 assert sent["json"] == {"version": "abc123", "input": {"file_url": "https://r2/file", "language": "id", "num_speakers": 3, "prompt": "Kresna"}}
 assert sent["headers"]["Authorization"] == "Bearer t"
 
-# gagal: pesan Replicate ikut, begitu juga penolakan permintaan
 rt.requests.get = lambda url, headers, timeout: Resp({"status": "failed", "error": "boom", "urls": {"get": "g"}})
 try:
     rt._run("u", None)
@@ -72,7 +64,6 @@ try:
 except RuntimeError as e:
     assert "401" in str(e)
 
-# segments.finish: potong per pembicara, simpan teks dan segmen
 saved = {}
 segments.artifacts.save_transcript = lambda mid, text: saved.update(text=text)
 segments.artifacts.save_segments = lambda mid, segs: saved.update(segs=segs)
@@ -81,13 +72,12 @@ text = segments.finish("m1", rt.to_segments(OUTPUT["segments"]), "x.webm")
 assert text == "[SPEAKER_00] Halo semua. Selamat pagi.\n[SPEAKER_01] Pagi juga.", text
 assert [s["speaker"] for s in saved["segs"]] == ["SPEAKER_00", "SPEAKER_01"] and saved["text"] == text
 
-# transcribe(): berhasil lewat Replicate
 rt.storage.presigned_url = lambda key, expires_in: "https://r2/" + key
 logged = []
 rt.usage_store.log_gpu = lambda mid, seconds: logged.append((mid, seconds))
 rt.requests.post = lambda url, json, headers, timeout: Resp({"status": "succeeded", "urls": {"get": "g"}, "output": OUTPUT, "metrics": {"predict_time": 10}})
 assert tr.transcribe("x.webm", "m1", 2, "m1/recording.webm").startswith("[SPEAKER_00]")
-assert logged == [("m1", 10)]  # detik GPU tercatat untuk dashboard admin
+assert logged == [("m1", 10)]
 
 
 def must_fail(fn, *needles):
@@ -99,7 +89,6 @@ def must_fail(fn, *needles):
         raise AssertionError("harus gagal")
 
 
-# tidak ada transkripsi lokal: Replicate menolak, rekaman belum di R2, atau token kosong berarti gagal dengan pesan yang jelas
 rt.requests.post = lambda url, json, headers, timeout: Resp("kena limit", ok=False, status=429)
 must_fail(lambda: tr.transcribe("x.webm", "m1", 2, "m1/recording.webm"), "429")
 must_fail(lambda: tr.transcribe("x.webm", "m1", 2), "recording_key")

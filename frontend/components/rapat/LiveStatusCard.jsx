@@ -29,7 +29,6 @@ function PulsingDot() {
   return <Animated.View style={[styles.pulseDot, { opacity }]} />;
 }
 
-// tampilan saat bot masih menunggu, bergabung, merekam, atau rekamannya sedang diproses
 export function LiveStatusCard({ liveStatus, elapsed, canEdit, onStop }) {
   const stepIndex = STEP_INDEX[liveStatus] ?? 0;
   return (

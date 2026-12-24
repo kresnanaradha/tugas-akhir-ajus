@@ -10,8 +10,6 @@ import { useAuth } from "@/lib/auth-context";
 import { initialsOf } from "@/lib/format";
 import { ConfirmModal } from "@/components/ConfirmModal";
 
-// satu kolom teks dengan tombol Simpan dan umpan balik sendiri, dipakai untuk Nama / Email / Nomor Telepon. Mengandaikan initialValue
-// sudah dimuat (layout hanya merender setelah user ada). allowEmpty membuat kolom opsional seperti telepon bisa dikosongkan
 function EditableField({ label, initialValue, keyboardType, allowEmpty, needsPassword, onSave }) {
   const [password, setPassword] = useState("");
   const [value, setValue] = useState(initialValue);
@@ -101,8 +99,6 @@ function ProfileCard() {
       const fresh = await updateProfile({ email_notifications: value });
       updateUser(fresh);
     } catch {
-      // Sebisanya - saklarnya tetap di nilai saat ini (belum tersimpan)
-      // kalau ini gagal, tanpa banner error terpisah untuk satu saklar.
     } finally {
       setSavingNotif(false);
     }

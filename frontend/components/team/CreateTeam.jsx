@@ -1,4 +1,3 @@
-// tampilan untuk user yang belum punya team: buat team (paket Team) atau ajakan upgrade, plus daftar manfaatnya
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useState } from "react";

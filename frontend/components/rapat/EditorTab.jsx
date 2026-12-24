@@ -9,8 +9,6 @@ import { formatElapsed, parseTranscriptLines, resolveLineSpeakers, speakerColor 
 import { SpeakerBadge } from "./SpeakerBadge";
 import { styles } from "./styles";
 
-// <textarea> mentah (hanya web) yang tumbuh sesuai teksnya: TextInput multiline RN selalu menyisakan dua baris, yang meninggalkan
-// celah di bawah setiap baris satu garis
 function LineTextarea({ value, onChange, onFocus }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -46,8 +44,6 @@ function LineTextarea({ value, onChange, onFocus }) {
   );
 }
 
-// satu baris panel nama pembicara: mengganti nama id pembicara di mana-mana. Menyimpan draf dan menyimpan saat blur atau enter, jadi
-// baris tidak berubah saat mengetik. Kosong = kembali ke id mentah
 function SpeakerNameRow({ raw, name, onCommit }) {
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
@@ -72,7 +68,6 @@ function SpeakerNameRow({ raw, name, onCommit }) {
   );
 }
 
-// badge per baris: klik untuk memindahkan hanya baris ini ke pembicara lain. Mengganti nama satu pembicara penuh dilakukan di panel di atas
 function LineSpeakerBadge({ raw, value, overridden, options, open, onToggle, onPick, onReset }) {
   const color = speakerColor(overridden ? value : raw);
   return (
@@ -102,19 +97,14 @@ function LineSpeakerBadge({ raw, value, overridden, options, open, onToggle, onP
   );
 }
 
-// tab Edit Transkrip: ganti nama pembicara, pindahkan baris ke pembicara lain, ubah teks, lalu simpan dan buat ulang
-// ringkasan. State editannya ada di hooks/useTranscriptEditor (dipegang halaman, jadi tidak hilang saat pindah tab)
 export function EditorTab({ meeting, editor, videoRef, currentTime, setCurrentTime, seekTo }) {
   const {
     editedLines, setEditedLines, speakerNames, setSpeakerNames, lineOverrides, setLineOverrides,
     savingTranscript, saveError, savedNotice, dirty, setDirty, handleSaveTranscript,
   } = editor;
-  // baris yang daftar "pindahkan ke pembicara"-nya terbuka (satu pada satu waktu)
   const [mergeOpenIndex, setMergeOpenIndex] = useState(null);
-  // baris yang sedang diedit: "Saran Perbaikan AI" hanya menampilkan versi AI untuk satu baris itu
   const [focusedLineIndex, setFocusedLineIndex] = useState(null);
 
-  // baris tempat video berada (baris dipetakan ke segmen lewat indeks, jadi hanya kalau jumlahnya sama)
   const [playing, setPlaying] = useState(false);
   const editorScrollRef = useRef(null);
   const lineEls = useRef({});
@@ -122,9 +112,7 @@ export function EditorTab({ meeting, editor, videoRef, currentTime, setCurrentTi
     meeting?.segments && meeting.segments.length === editedLines.length
       ? meeting.segments.findIndex((seg) => seg.start != null && currentTime >= seg.start && currentTime < seg.end)
       : -1;
-  // Ikuti video hanya saat diputar, supaya tidak pernah berebut dengan user yang mengetik.
   useEffect(() => {
-    // Aplikasi web saja: ukur node DOM baris terhadap kotak scroll langsung.
     const box = editorScrollRef.current?.getScrollableNode?.();
     const row = lineEls.current[activeLine];
     if (playing && box && row) {
@@ -276,7 +264,6 @@ export function EditorTab({ meeting, editor, videoRef, currentTime, setCurrentTi
                 </View>
               );
             }
-            // fixed_transcript mempertahankan urutan dan jumlah baris transkrip mentah (perbaikan hanya mengubah kata)
             const suggestedLine = parseTranscriptLines(meeting.fixed_transcript)[focusedLineIndex];
             if (!suggestedLine) {
               return (

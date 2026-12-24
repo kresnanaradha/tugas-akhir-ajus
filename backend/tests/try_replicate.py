@@ -1,7 +1,3 @@
-"""Uji manual (bukan tes otomatis): kirim satu rekaman asli ke Replicate dan bandingkan dengan transkrip yang sudah
-ada. Tidak menyimpan apa pun ke R2 atau database. Memakai uang dan mengirim audio ke pihak ketiga, jalankan dengan sengaja.
-
-Jalankan: docker compose exec -T worker-1 python -m tests.try_replicate <meeting_id>"""
 import json
 import sys
 import tempfile

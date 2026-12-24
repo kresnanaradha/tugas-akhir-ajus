@@ -1,4 +1,3 @@
-// tampilan team yang sudah ada: nama team, undangan (admin), dan daftar anggota beserta perannya
 import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";

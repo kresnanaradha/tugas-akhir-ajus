@@ -26,12 +26,10 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS team_role TEXT;
 """
 register_schema(_TABLE_SQL)
 
-# 'super_admin' adalah peran dashboard internal, 'user' semua yang lain
 ROLES = ("user", "super_admin")
 
 
 def _public(row: dict) -> dict:
-    """Data user tanpa password_hash, ini yang keluar dari modul."""
     return {
         "id": row["id"],
         "email": row["email"],
@@ -46,7 +44,6 @@ def _public(row: dict) -> dict:
 
 
 def create_user(email: str, password: str, name: str, role: str = "user") -> dict:
-    """Melempar UniqueViolation kalau email sudah dipakai (pemanggil mengubahnya jadi 409)."""
     user_id = uuid.uuid4().hex
     record = {
         "id": user_id,
@@ -71,7 +68,6 @@ def get_user(user_id: str) -> dict | None:
 
 
 def list_users() -> list[dict]:
-    """Semua user beserta jumlah rapat yang dimiliki, terbaru dulu (UI admin)."""
     rows = fetch_all(
         "SELECT u.*, (SELECT COUNT(*) FROM meetings m WHERE m.user_id = u.id) AS meeting_count "
         "FROM users u ORDER BY u.created_at DESC"
@@ -91,7 +87,6 @@ def update_user(
     active: bool | None = None,
     email_notifications: bool | None = None,
 ) -> dict | None:
-    """Melempar UniqueViolation kalau email milik akun lain."""
     if email is not None:
         email = email.strip().lower()
     fields = {
@@ -112,7 +107,6 @@ def update_user(
 
 
 def get_row_by_email(email: str) -> dict | None:
-    """Baris mentah dengan password_hash, untuk pemakaian internal (token reset, login)."""
     return fetch_one("SELECT * FROM users WHERE email = %s", (email.strip().lower(),))
 
 
@@ -134,8 +128,6 @@ def count_users() -> int:
 
 
 def verify_login(email: str, password: str) -> dict | None:
-    """User kalau email dan password cocok, selain itu None. Satu fungsi sengaja, supaya pemanggil tidak bisa membedakan
-    "user tidak ada" dari "password salah"."""
     row = get_row_by_email(email)
     if row is None or not check_password_hash(row["password_hash"], password):
         return None

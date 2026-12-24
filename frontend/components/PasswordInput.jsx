@@ -4,8 +4,6 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { colors } from "@/constants/theme";
 
-// kolom password dengan ikon mata untuk melihat atau menyembunyikan isinya. Dipakai seperti TextInput biasa, stylenya
-// sama: properti tata letak (flex, width, margin) dipindah ke pembungkus supaya kolom tetap pas di barisnya
 const LAYOUT_KEYS = ["flex", "flexGrow", "flexShrink", "flexBasis", "width", "minWidth", "alignSelf", "marginTop", "marginBottom"];
 
 export function PasswordInput({ style, ...props }) {
@@ -15,8 +13,6 @@ export function PasswordInput({ style, ...props }) {
   const inputStyle = {};
   for (const [key, value] of Object.entries(flat)) (LAYOUT_KEYS.includes(key) ? wrapStyle : inputStyle)[key] = value;
 
-  // paddingHorizontal/padding mengalahkan paddingRight di react-native-web, jadi sisi kiri dan kanan ditulis ulang satu per satu
-  // dan sisi kanan diberi ruang untuk ikon mata
   const padH = flat.paddingHorizontal ?? flat.padding ?? 14;
   const padV = flat.paddingVertical ?? flat.padding;
   for (const key of ["padding", "paddingHorizontal", "paddingVertical", "paddingLeft", "paddingRight"]) delete inputStyle[key];

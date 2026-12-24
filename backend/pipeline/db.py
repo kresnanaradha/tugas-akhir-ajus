@@ -7,14 +7,11 @@ import time
 import psycopg2
 import psycopg2.extras
 
-# satu koneksi dan lock bersama untuk semua modul store (Supabase jauh, koneksi baru ~1,7 detik)
 _conn = None
 _lock = threading.Lock()
 _schemas: list[str] = []
 _schemas_applied = False
 
-# pooler Supabase menutup koneksi yang menganggur, dan koneksi baru ke Supabase 1,7 sampai 3 detik. Ping ringan tiap
-# _KEEPALIVE_S detik menjaganya tetap hidup, jadi permintaan user tidak membayar sambungan ulang itu
 _KEEPALIVE_S = 90
 _keepalive_started = False
 
@@ -35,16 +32,9 @@ def _keepalive_loop() -> None:
 
 
 def register_schema(sql: str) -> None:
-    """Panggil saat import dengan perintah CREATE TABLE / ALTER TABLE ... IF NOT EXISTS milik sebuah modul,
-    with_conn() menjalankannya sekali per koneksi."""
     _schemas.append(sql)
 
 
-# Foreign key dan RLS, dijalankan setelah semua CREATE TABLE supaya database baru (proyek Supabase lain, VPS) langsung
-# sama dengan produksi. Daftar yang sama ada di migrations/001_fk_rls.sql, ubah keduanya bersamaan. Aman dijalankan tiap
-# start: constraint dan RLS dilewati kalau sudah ada, tabel yang belum dibuat proses ini dilewati (transkriber tidak
-# memuat tabel team, proses berikutnya yang menyusul), dan NOT VALID tidak memindai baris lama jadi baris yatim tidak
-# membuat start gagal (VALIDATE tetap lewat migrasi). Kegagalan hanya dicatat, tidak menghentikan aplikasi.
 _INTEGRITY_SQL = """
 DO $$
 DECLARE
@@ -102,18 +92,12 @@ def _apply_schemas(conn) -> None:
     _schemas_applied = True
 
 
-# RLS per pengguna (migrations/003_rls_per_pengguna.sql). Kalau DATABASE_URL_APP diisi, query yang berjalan di dalam
-# permintaan seorang user (set_user dipanggil app.py) lewat koneksi kedua dengan peran notulis_app yang TIDAK melewati RLS,
-# dan tiap query membawa app.user_id sebagai variabel transaksi yang dibaca kebijakan di database. Tanpa user (worker,
-# transkriber, webhook, login) dan di dalam system(), query tetap lewat DATABASE_URL seperti sebelumnya. DATABASE_URL_APP
-# kosong = perilaku lama persis.
 _user: contextvars.ContextVar = contextvars.ContextVar("db_user", default=None)
 _app_conn = None
 _app_lock = threading.Lock()
 
 
 def set_user(user_id: str | None):
-    """Dipanggil app.py di awal permintaan. Kembalikan token untuk reset_user."""
     return _user.set(user_id)
 
 
@@ -123,9 +107,6 @@ def reset_user(token) -> None:
 
 @contextlib.contextmanager
 def system():
-    """Query di dalam blok (atau fungsi yang diberi @system()) memakai koneksi penuh, untuk pekerjaan lintas pengguna
-    yang sah: cari rapat dengan tautan sama, hitung rujukan rekaman, tautan undangan, dll. Pemanggil yang memakainya
-    wajib sudah memeriksa haknya di kode aplikasi."""
     token = _user.set(None)
     try:
         yield
@@ -144,11 +125,9 @@ def _connect_app():
 
 
 def _query_as_user(user_id: str, sql: str, params, fetch):
-    """Satu query = satu transaksi dengan app.user_id terpasang (set_config ... true berlaku sampai transaksi selesai,
-    jadi tidak bocor ke permintaan user lain). ponytail: satu koneksi dengan lock seperti koneksi utama, pool kalau perlu."""
     global _app_conn
     if not _schemas_applied:
-        with_conn(lambda conn: None)  # pastikan tabel sudah dibuat lewat koneksi utama
+        with_conn(lambda conn: None)
     with _app_lock:
         for attempt in (1, 2):
             try:
@@ -156,7 +135,6 @@ def _query_as_user(user_id: str, sql: str, params, fetch):
                     _app_conn = _connect_app()
                 with _app_conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
                     prefix = cur.mogrify("SELECT set_config('app.user_id', %s, true); ", (user_id,)).decode()
-                    # satu perjalanan ke database: hasil yang dibaca adalah milik pernyataan terakhir
                     cur.execute((prefix.replace("%", "%%") if params is not None else prefix) + sql, params)
                     result = fetch(cur)
                 _app_conn.commit()
@@ -188,7 +166,6 @@ def _query(sql: str, params, fetch):
     return with_conn(_do)
 
 
-# pembantu untuk query tunggal, dipakai semua modul store. Baris keluar sebagai dict (nama kolom -> nilai)
 def execute(sql: str, params=None) -> None:
     _query(sql, params, lambda cur: None)
 
@@ -202,15 +179,11 @@ def fetch_all(sql: str, params=None) -> list[dict]:
 
 
 def fetch_value(sql: str, params=None):
-    """Kolom pertama baris pertama (COUNT, SUM, RETURNING id), None kalau tidak ada baris."""
     row = fetch_one(sql, params)
     return next(iter(row.values())) if row else None
 
 
 def with_conn(fn):
-    """Jalankan fn(conn) di koneksi bersama, satu pemanggil sekali waktu. Menyambung ulang dan mencoba lagi sekali kalau
-    koneksi mati (pooler Supabase menutup koneksi yang menganggur). autocommit menyala supaya SELECT tidak pernah
-    meninggalkan sesi idle-in-transaction."""
     global _conn, _schemas_applied, _keepalive_started
     with _lock:
         if _conn is None:

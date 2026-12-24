@@ -1,6 +1,3 @@
-"""Membuat super admin pertama. Tidak ada layarnya, /auth/register hanya membuat user biasa supaya
-tidak ada yang bisa mengangkat dirinya sendiri. Jalankan dari backend/: python create_super_admin.py"""
-
 import getpass
 
 from dotenv import load_dotenv

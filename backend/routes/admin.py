@@ -1,5 +1,3 @@
-"""/admin/*: statistik sistem, worker perekam, manajemen pengguna, dan laporan PDF. Hanya super admin."""
-
 import psycopg2.errors
 from flask import Blueprint, jsonify, request, session
 
@@ -15,14 +13,12 @@ bp = Blueprint("admin", __name__)
 @bp.get("/admin/stats")
 @super_admin_required
 def admin_stats_route():
-    """Jumlah rapat, MRR, biaya OpenAI, penyimpanan R2, dan jumlah user untuk dashboard admin."""
     return jsonify(admin_stats.get_stats())
 
 
 @bp.get("/admin/workers")
 @super_admin_required
 def admin_workers():
-    """Worker perekam yang hidup (detak Redis), kosong kalau Redis tidak terjangkau."""
     try:
         return jsonify(sorted(join_queue.workers(), key=lambda w: w["id"]))
     except Exception as e:
@@ -33,7 +29,6 @@ def admin_workers():
 @bp.get("/admin/queue")
 @super_admin_required
 def admin_queue():
-    """Antrean join per platform, antrean transkripsi, job yang menyerah, dan transkriber yang hidup (halaman Bot Perekam)."""
     try:
         return jsonify({
             "join": join_queue.queue_lengths(),
@@ -45,7 +40,6 @@ def admin_queue():
         return jsonify({"join": {}, "transcription": 0, "dead": 0, "transcribers": []})
 
 
-# hanya ada satu akun super admin (dibuat langsung di database), dari aplikasi tidak ada jalan menambah atau menaikkan peran itu
 _ONE_SUPER_ADMIN = "Akun Super Admin hanya satu dan tidak bisa ditambah dari aplikasi"
 
 
@@ -87,9 +81,6 @@ def admin_users_create():
 @bp.patch("/admin/users/<user_id>")
 @super_admin_required
 def admin_users_update(user_id):
-    """Ganti nama, ubah peran, atau (non)aktifkan. Menonaktifkan menggantikan menghapus:
-    rapat tetap menunjuk ke users.id. Admin tidak bisa mengunci dirinya sendiri
-    (menonaktifkan atau menurunkan akunnya sendiri)."""
     data = request.get_json(silent=True) or {}
     name, role, active = data.get("name"), data.get("role"), data.get("active")
     if name is not None and not str(name).strip():
@@ -129,7 +120,6 @@ def admin_users_reset_password(user_id):
 @bp.get("/admin/export")
 @super_admin_required
 def admin_export():
-    """PDF resmi dengan angka yang sama seperti di dashboard."""
     admin = auth_store.get_user(session["user_id"])
     pdf_bytes = report_pdf.generate_report(admin_stats.get_stats(), meetings_store.list_meetings(), generated_by=admin["name"])
     return common.pdf(pdf_bytes, "notulis-laporan-sistem.pdf")

@@ -7,11 +7,10 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { joinTeam, previewTeamInvite } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-// halaman tujuan tautan undangan team: menampilkan team mana, lalu POST /teams/join. Butuh login seperti semua halaman (app)/
 export default function JoinTeamScreen() {
   const { token } = useLocalSearchParams();
   const { user } = useAuth();
-  const [status, setStatus] = useState("loading"); // loading | ready | joining | error | done
+  const [status, setStatus] = useState("loading");
   const [teamName, setTeamName] = useState("");
   const [error, setError] = useState("");
 

@@ -1,7 +1,3 @@
-"""Uji manual (butuh Redis sungguhan dari docker compose, tidak menyentuh database atau R2): antrean join dari ujung ke
-ujung. Kunci diberi akhiran uji dan dibersihkan di akhir.
-
-Jalankan: docker compose up -d redis && docker compose run --rm --no-deps -T -v ./pipeline:/app/pipeline -v ./tests:/app/tests worker-1 python -m tests.try_join_queue_redis"""
 import time
 
 from pipeline import join_queue as q
@@ -30,7 +26,7 @@ assert q.stop_requested("uji1")
 
 r = _get_client()
 r.delete(f"notulis:worker:uji-worker")
-assert q.get_job("uji1")["status"] == "failed"  # worker mati
+assert q.get_job("uji1")["status"] == "failed"
 q.finish("uji1")
 assert q.get_job("uji1") is None and not q.stop_requested("uji1")
 print("ok")

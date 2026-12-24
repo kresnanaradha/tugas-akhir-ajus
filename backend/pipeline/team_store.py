@@ -1,8 +1,3 @@
-"""Keanggotaan team dan undangan. Satu team per user: users.team_id / team_role ('admin' atau 'member'), diatur
-di sini, bukan lewat auth_store.update_user() karena itu tidak bisa mengembalikan kolom ke NULL.
-
-Sengaja tidak dibuat: sub-team, kuota kursi (Team biaya bulanan tetap) dan peran khusus."""
-
 import secrets
 import uuid
 from datetime import datetime, timedelta
@@ -50,7 +45,6 @@ def list_members(team_id: str) -> list[dict]:
 
 
 def create_team(name: str, owner_id: str) -> dict:
-    """Pemanggil sudah mengecek pemilik punya paket Team dan belum punya team."""
     team_id = uuid.uuid4().hex
     record = {"id": team_id, "name": name.strip(), "owner_id": owner_id, "created_at": datetime.now()}
 
@@ -82,15 +76,13 @@ def create_invite(team_id: str, created_by: str, email: str | None = None) -> di
     return record
 
 
-@system()  # token undangan adalah tiket: yang membukanya belum punya team
+@system()
 def get_invite(token: str) -> dict | None:
-    """None kalau token tidak ada, kedaluwarsa, atau sudah dipakai."""
     return fetch_one("SELECT * FROM team_invites WHERE token = %s AND used_at IS NULL AND expires_at > %s", (token, datetime.now()))
 
 
-@system()  # pemakainya belum anggota team, undangan dan team-nya belum terlihat olehnya
+@system()
 def accept_invite(token: str, user_id: str) -> dict | None:
-    """Gabungkan user_id ke team undangan sebagai anggota dan tandai undangan terpakai. None kalau tidak valid."""
     invite = get_invite(token)
     if invite is None:
         return None
@@ -100,9 +92,8 @@ def accept_invite(token: str, user_id: str) -> dict | None:
     return get_team(invite["team_id"])
 
 
-@system()  # mengeluarkan anggota lain dan menghapus team yang kosong (haknya sudah dicek di routes/teams.py)
+@system()
 def remove_member(user_id: str) -> None:
-    """Juga untuk "keluar team" mandiri. Menghapus team saat anggota terakhir pergi."""
     user = auth_store.get_user(user_id)
     team_id = user["team_id"] if user else None
     _set_membership(user_id, None, None)

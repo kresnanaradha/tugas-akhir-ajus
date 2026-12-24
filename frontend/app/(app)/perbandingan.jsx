@@ -9,13 +9,10 @@ import { colors } from "@/constants/theme";
 import { getComparisonExportUrl, getMeeting, listMeetings } from "@/lib/api";
 import { formatMeetingDate } from "@/lib/format";
 
-// Hanya rapat dengan ringkasan sungguhan yang layak dibandingkan.
 function comparable(meetings) {
   return meetings.filter((m) => m.status === "completed" && m.recording);
 }
 
-// Memuat detail satu rapat; halaman menyimpan keduanya supaya kedua sisi bisa ditata
-// baris demi baris (tiap bagian A sejajar dengan bagian yang sama di B).
 function useMeeting(meetingId) {
   const [state, setState] = useState({ status: "idle", data: null });
 
@@ -50,7 +47,6 @@ export default function PerbandinganScreen() {
       .then((data) => {
         const rows = comparable(data.map((m) => ({ ...m, ...formatMeetingDate(m.created_at) })));
         setMeetings(rows);
-        // daftar terbaru dulu, sedangkan "perkembangan" dibaca dari A ke B: A yang lebih lama
         setLeftId(rows[1]?.id ?? null);
         setRightId(rows[0]?.id ?? null);
         setStatus("done");

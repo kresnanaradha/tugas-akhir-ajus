@@ -8,19 +8,15 @@ import { TopBar } from "@/components/TopBar";
 import { useAuth } from "@/lib/auth-context";
 import { useIsMobile } from "@/lib/use-is-mobile";
 
-// Super Admin hanya mengelola sistem: halaman di luar daftar ini dikembalikan ke /admin. Ini batas antarmuka saja,
-// backend tidak menolak permintaan Super Admin ke rute lain
 const ADMIN_PATHS = ["/admin", "/bot", "/pengguna", "/pengaturan"];
 
 export default function AppLayout() {
   const { status, user } = useAuth();
   const pathname = usePathname();
   const isMobile = useIsMobile();
-  const [menuOpen, setMenuOpen] = useState(false); // laci menu di ponsel
-  useEffect(() => setMenuOpen(false), [pathname]); // menu menutup sendiri setelah pindah halaman
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [pathname]);
 
-  // setiap layar di bawah (app)/ butuh sesi, dicek sekali di sini. Tanpa sesi, arahkan ke /login daripada
-  // menampilkan kerangka di sekitar halaman kosong
   if (status === "loading") {
     return (
       <View style={[styles.root, { alignItems: "center", justifyContent: "center" }]}>
@@ -29,7 +25,6 @@ export default function AppLayout() {
     );
   }
   if (status === "anonymous") {
-    // tautan undangan team dan rapat dari email dibuka lagi setelah login
     if (/^\/(rapat|team\/gabung)\//.test(pathname)) sessionStorage.setItem("next", pathname);
     return <Redirect href="/login" />;
   }
@@ -39,7 +34,6 @@ export default function AppLayout() {
 
   return (
     <View style={styles.root}>
-      {/* layar lebar: menu samping tetap. Ponsel: tersembunyi, dibuka lewat tombol menu sebagai laci di atas halaman */}
       {!isMobile && <Sidebar />}
       {isMobile && menuOpen && (
         <>

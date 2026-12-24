@@ -3,8 +3,6 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from "rea
 
 import { colors, radius, spacing, type } from "@/constants/theme";
 
-// modal konfirmasi untuk aksi berbahaya (hapus, nonaktifkan, keluar team, turun paket). busy mengunci tombol dan
-// menampilkan spinner selama aksinya berjalan
 export function ConfirmModal({ visible, icon = "alert-triangle", title, body, error, confirmLabel, busy, onCancel, onConfirm }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => !busy && onCancel()}>

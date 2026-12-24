@@ -19,7 +19,6 @@ const FILTERS = [
   { key: "failed", label: "Gagal", test: (m) => m.status === "failed" },
 ];
 
-// separuh kanan halaman: pratinjau read-only rapat terpilih, diambil saat pilihan berubah
 function MeetingPreview({ meeting, height }) {
   const [state, setState] = useState({ status: "idle", data: null });
 
@@ -145,16 +144,12 @@ const IDLE_MESSAGE = {
 export default function RapatScreen() {
   const { q, f } = useLocalSearchParams();
   const { user } = useAuth();
-  const [status, setStatus] = useState("loading"); // loading | error | done
+  const [status, setStatus] = useState("loading");
   const [meetings, setMeetings] = useState([]);
   const [error, setError] = useState("");
-  // ?f=failed dari kartu "Rapat Gagal" di Beranda
   const [filter, setFilter] = useState(FILTERS.some((x) => x.key === f) ? f : "all");
-  // Terisi dari kotak pencarian TopBar (?q=...) tapi bisa diedit di sini juga.
   const [searchQuery, setSearchQuery] = useState(q ? String(q) : "");
   const [selectedId, setSelectedId] = useState(null);
-  // Tinggi daftar dan kartu ringkasan TETAP (ikut tinggi jendela, bukan panjang teks); isinya digulir. Kartu ringkasan
-  // setinggi daftar plus kolom cari dan filter di atasnya (panelY), jadi dasar keduanya sejajar.
   const { width, height } = useWindowDimensions();
   const [panelY, setPanelY] = useState(0);
   const listH = Math.min(Math.max(height - 330, 440), 720);

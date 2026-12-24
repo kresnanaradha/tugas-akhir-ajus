@@ -1,14 +1,9 @@
-"""Email lewat smtplib biasa. Setiap send_* tidak melakukan apa-apa kalau SMTP belum dikonfigurasi di .env, dan melempar
-error kalau gagal, pemanggil yang memutuskan menelannya atau tidak (masalah email tidak boleh menggagalkan pipeline).
-Konfigurasi dibaca di dalam fungsi, bukan saat import, jadi .env harus dimuat dulu (app.py melakukannya)."""
-
 import html
 import os
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-# palet yang sama dengan frontend/constants/theme.js
 _INK = "#1B1F2B"
 _INK_SOFT = "#4A5064"
 _INK_FAINT = "#8A8F9E"
@@ -36,8 +31,6 @@ def _config() -> dict | None:
 
 
 def _layout(content: str, footer: bool = False) -> str:
-    """Kartu yang dipakai semua email. Tabel dengan style inline, satu-satunya markup yang dirender konsisten oleh klien email
-    (Gmail, Outlook). Teks dari user harus di-html.escape() sebelum masuk ke sini."""
     footer_row = (
         f'<tr><td style="padding-top:20px;text-align:center;">'
         f'<span style="font-size:12px;color:{_INK_FAINT};">Email ini dikirim otomatis oleh Notulis.</span></td></tr>'
@@ -87,8 +80,6 @@ def _send(config: dict, to_email: str, subject: str, text: str, html_body: str) 
 
 
 def send_meeting_ready_email(to_email: str, title: str, summary_excerpt: str, meeting_url: str, shared: bool = False) -> None:
-    """Ringkasan siap. shared=True untuk pemilik rapat salinan (memasukkan tautan yang sama dengan rapat orang lain): botnya
-    tidak dikirim dua kali, jadi emailnya menjelaskan kenapa mereka menerima hasil rapat ini."""
     config = _config()
     if config is None:
         return
@@ -158,7 +149,6 @@ def send_password_reset_email(to_email: str, name: str, reset_url: str) -> None:
 
 
 def send_google_session_expired_email(to_email: str, worker_id: str) -> None:
-    """Untuk super admin: sesi Google worker habis, rapat Meet ditolak sampai akun bot login ulang lewat noVNC."""
     config = _config()
     if config is None:
         return
@@ -189,7 +179,6 @@ def send_meeting_unprocessed_email(
     to_email: str, name: str, title: str, duration_minutes: float, remaining_minutes: float,
     limit_minutes: float, meeting_url: str, upgrade_url: str,
 ) -> None:
-    """Rekaman Free yang lebih panjang dari sisa menit AI minggu ini: disimpan utuh, tidak diproses."""
     config = _config()
     if config is None:
         return

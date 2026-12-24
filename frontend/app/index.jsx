@@ -15,7 +15,6 @@ export default function Index() {
     );
   }
 
-  // Super Admin hanya mengelola sistem, jadi halaman awalnya Statistik
   const home = user?.role === "super_admin" ? "/admin" : "/dashboard";
   return <Redirect href={status === "authenticated" ? home : "/login"} />;
 }

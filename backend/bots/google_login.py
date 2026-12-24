@@ -1,14 +1,3 @@
-"""Login sekali: membuka Chrome asli (subproses biasa, bukan playwright.chromium.launch) dengan remote debugging,
-menunggu orang login ke akun Google bot, lalu terhubung lewat CDP sebentar saja untuk menyimpan sesi ke
-GOOGLE_AUTH_STATE_PATH. GoogleMeetBot memuat file itu setiap join.
-
-Login-nya sendiri harus di Chrome yang tidak diotomasi: Google menolak login di browser yang dikendalikan
-otomasi ("This browser or app may not be secure"), dengan atau tanpa stealth. Playwright baru menyentuhnya
-setelah orangnya selesai.
-
-Jalankan di host, bukan di Docker (butuh layar dan seseorang yang mengetik password / kode 2FA), sekali per
-akun: python -m bots.google_login. Jalankan lagi saat sesi tersimpan habis."""
-
 import os
 import shutil
 import subprocess

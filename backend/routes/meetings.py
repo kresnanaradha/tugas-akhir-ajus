@@ -1,6 +1,3 @@
-"""/meetings/*: daftar dan detail rapat, rekaman, edit transkrip, action item, Knowledge Base, berbagi ke team,
-proses ulang, dan hapus."""
-
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -17,7 +14,6 @@ from .common import login_required
 bp = Blueprint("meetings", __name__)
 
 
-# thread untuk membaca objek R2 secara paralel di halaman detail rapat
 _R2_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="r2")
 
 
@@ -34,16 +30,13 @@ def meeting_detail(meeting_id):
     if error:
         return error
 
-    # rapat yang masih direkam belum punya apa-apa di R2
     if record["recording"]:
-        # lima objek R2 dibaca bersamaan (tiap satu 0,1 sampai 0,45 detik, dulu berurutan). Klien boto3 dibuat dulu di sini
-        # karena pembuatan klien dari beberapa thread sekaligus tidak aman
         storage._get_client()
         futures = {
             "transcript": _R2_POOL.submit(artifacts.load_transcript, meeting_id),
             "fixed_transcript": _R2_POOL.submit(artifacts.load_fixed_transcript, meeting_id),
             "summary": _R2_POOL.submit(artifacts.load_summary, meeting_id),
-            "segments": _R2_POOL.submit(artifacts.load_segments, meeting_id),  # tidak ada untuk rekaman lama
+            "segments": _R2_POOL.submit(artifacts.load_segments, meeting_id),
         }
         info_future = _R2_POOL.submit(storage.head, record["recording"])
         for key, future in futures.items():
@@ -54,14 +47,13 @@ def meeting_detail(meeting_id):
             record["file_size_bytes"] = info["size"]
             record["file_extension"] = os.path.splitext(record["recording"])[1].lstrip(".")
 
-    record["can_edit"] = common.can_edit_meeting(record)  # frontend menyembunyikan tombol ubah untuk penonton
+    record["can_edit"] = common.can_edit_meeting(record)
     return jsonify(record)
 
 
 @bp.get("/meetings/<meeting_id>/export")
 @login_required
 def export_meeting(meeting_id):
-    """Notulen rapat sebagai PDF, untuk siapa pun yang boleh melihat rapatnya."""
     record, error = common.load_meeting(meeting_id)
     if error:
         return error
@@ -78,12 +70,9 @@ _MAX_TITLE = 120
 @bp.patch("/meetings/<meeting_id>")
 @login_required
 def rename_meeting(meeting_id):
-    """Ubah nama rapat. User menaruh konteks rapat (topik, proyek) di nama itu, sedangkan platform (Meet atau Zoom)
-    tetap tampil sebagai lencana terpisah dari kolom platform."""
     _, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
-    # baris baru dirapikan: nama rapat dipakai di subjek email, yang menolaknya
     title = " ".join(str((request.get_json(silent=True) or {}).get("title") or "").split())
     if not title:
         return jsonify({"error": "Nama rapat tidak boleh kosong"}), 400
@@ -96,8 +85,6 @@ def rename_meeting(meeting_id):
 @bp.get("/meetings/<meeting_id>/recording")
 @login_required
 def meeting_recording(meeting_id):
-    """Redirect ke url R2 bertanda tangan (scrubbing tetap jalan). Lewat rapat supaya tidak ada yang bisa
-    meminta key sembarang."""
     record, error = common.load_meeting(meeting_id)
     if error:
         return error
@@ -111,8 +98,6 @@ def meeting_recording(meeting_id):
 @bp.post("/meetings/<meeting_id>/transcript")
 @login_required
 def update_transcript(meeting_id):
-    """Simpan transkrip yang diedit (dan perbaikan pembicara/teks per baris, urutan sama dengan segments.json),
-    lalu buat ulang ringkasan dari situ."""
     record, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
@@ -160,7 +145,6 @@ _summary_lock = threading.Lock()
 @bp.post("/meetings/<meeting_id>/short-summary")
 @login_required
 def meeting_short_summary(meeting_id):
-    """Tambahkan ringkasan singkat ke rapat yang diringkas sebelum kolom itu ada."""
     _, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
@@ -179,15 +163,12 @@ def meeting_short_summary(meeting_id):
 @bp.post("/meetings/<meeting_id>/action-items/<int:index>/toggle")
 @login_required
 def toggle_action_item(meeting_id, index):
-    """Atur status selesai satu action item tanpa membuat ulang ringkasan."""
     record, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
     if not record["recording"]:
         return jsonify({"error": "Recording not available yet"}), 404
 
-    # baca-ubah-tulis summary.json: lock mencegah dua klik cepat saling menghapus.
-    # ponytail: satu lock untuk semua, per rapat kalau suatu saat berebut
     with _summary_lock:
         summary = artifacts.load_summary(meeting_id)
         if summary is None:
@@ -207,7 +188,6 @@ def toggle_action_item(meeting_id, index):
 @bp.put("/meetings/<meeting_id>/action-items")
 @login_required
 def replace_action_items(meeting_id):
-    """Ganti seluruh daftar action item ({"items": [{task, assignee, due, done}]})."""
     _, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
@@ -240,13 +220,11 @@ def replace_action_items(meeting_id):
 @bp.post("/meetings/<meeting_id>/knowledge-base")
 @login_required
 def meeting_knowledge_base(meeting_id):
-    """Masukkan atau keluarkan rapat dari Knowledge Base ({"enabled": bool})."""
     _, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
     enabled = bool((request.get_json(silent=True) or {}).get("enabled"))
     if enabled:
-        # menyalakan butuh Pro/Team, mematikan selalu boleh (turun paket tidak membuat rapat tersangkut)
         if not common.kb_allowed(session["user_id"]):
             return jsonify({"error": "Knowledge Base adalah fitur paket Pro/Team. Upgrade untuk memakainya."}), 402
         summary = artifacts.load_summary(meeting_id)
@@ -262,8 +240,6 @@ def meeting_knowledge_base(meeting_id):
 @bp.get("/knowledge-base/search")
 @login_required
 def knowledge_base_search():
-    """Pencarian semantik di rapat yang dimasukkan user ke Knowledge Base, plus satu jawaban singkat dari
-    GPT-4o mini. `results` tetap dikembalikan walau jawabannya gagal."""
     if not common.kb_allowed(session["user_id"]):
         return jsonify({"error": "Knowledge Base adalah fitur paket Pro/Team. Upgrade untuk memakainya."}), 402
 
@@ -271,14 +247,13 @@ def knowledge_base_search():
     if not query:
         return jsonify({"error": "q is required"}), 400
 
-    # hanya rapat yang bisa dilihat user ini dan sudah di-opt in
     allowed = [m["id"] for m in meetings_store.list_meetings(session["user_id"]) if m.get("in_kb")]
     matches = knowledge_base.search(query, allowed)
     results = []
     for m in matches:
         meeting = meetings_store.get_meeting(m["meeting_id"])
         if meeting is None:
-            continue  # potongan basi dari rapat yang sudah dihapus, lewati saja jangan error
+            continue
         results.append(
             {
                 "meeting_id": m["meeting_id"],
@@ -296,7 +271,6 @@ def knowledge_base_search():
 @bp.post("/meetings/<meeting_id>/share-team")
 @login_required
 def share_meeting_with_team(meeting_id):
-    """Opt in per rapat ({"enabled": bool}), ada di team tidak otomatis membagikan apa pun."""
     record = meetings_store.get_meeting(meeting_id)
     if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Meeting not found"}), 404
@@ -310,8 +284,6 @@ def share_meeting_with_team(meeting_id):
 @bp.post("/meetings/<meeting_id>/process")
 @login_required
 def meeting_process_now(meeting_id):
-    """Kirim rekaman ke transkriber: yang disimpan tanpa AI (status "limited") atau yang pemrosesannya gagal ("failed",
-    proses ulang). Kuota mingguan Free tetap berlaku untuk rekaman bot, upload tidak terkena kuota mingguan."""
     record, error = common.load_meeting(meeting_id, edit=True)
     if error:
         return error
@@ -323,7 +295,6 @@ def meeting_process_now(meeting_id):
     weekly = common.weekly_quota(record["user_id"]) if record.get("user_id") and record.get("url") else None
     if weekly:
         remaining = weekly["remaining"]
-        # rapat gagal minggu ini sudah ikut terhitung di "used", jangan ditagih dua kali
         if record["status"] == "failed" and datetime.strptime(record["created_at"], "%Y-%m-%dT%H:%M:%S") >= common.week_start():
             remaining += duration
         if duration > remaining:
@@ -344,8 +315,6 @@ _LIVE_STATUSES = ("joining", "recording", "stopping", "processing")
 @bp.delete("/meetings/<meeting_id>")
 @login_required
 def delete_meeting_route(meeting_id):
-    """Hapus folder R2, potongan Knowledge Base, dan baris db. Hanya pemilik atau super admin, dan tidak saat rapat
-    masih berjalan. Baris usage tetap ada supaya total biaya admin tidak menyusut."""
     record = meetings_store.get_meeting(meeting_id)
     if record is None or not common.can_view_meeting(record):
         return jsonify({"error": "Meeting not found"}), 404
@@ -354,14 +323,12 @@ def delete_meeting_route(meeting_id):
     if record["status"] in _LIVE_STATUSES:
         return jsonify({"error": "Rapat masih berjalan, tunggu sampai selesai"}), 409
 
-    # R2 dulu: kalau gagal tidak ada yang lain disentuh dan hapus bisa diulang. Rapat sumber dan salinannya berbagi satu
-    # berkas rekaman: berkas itu baru dihapus saat tidak ada rapat lain yang memakainya
     recording = record.get("recording") or ""
     in_use = bool(recording) and meetings_store.recording_refs(recording, meeting_id) > 0
     prefix = f"{meeting_id}/"
     storage.delete_prefix(prefix, keep=recording if in_use else None)
     if recording and not in_use and not recording.startswith(prefix):
-        storage.delete_object(recording)  # rapat salinan yang terakhir: rekaman sumber yang sudah dihapus ikut dibersihkan
+        storage.delete_object(recording)
     try:
         knowledge_base.remove_meeting(meeting_id)
     except Exception as e:

@@ -1,13 +1,3 @@
-"""Login akun Google bot langsung di dalam container, ke profil Chromium permanen (GOOGLE_PROFILE_DIR) yang nanti dipakai
-bot setiap join. Beda dengan google_login.py (login di Chrome host lalu cookie-nya disalin ke container): di sini browser,
-perangkat, dan IP saat login sama dengan saat dipakai, jadi tidak ada cookie pindahan yang ditolak Google.
-
-Layar container dilihat lewat noVNC (http://localhost:6080/vnc.html, kata sandi VNC_PASSWORD di .env). Jalankan saat
-worker tidak sedang merekam, karena jendela login muncul di display yang sama dengan bot:
-    docker compose exec worker-1 python -m bots.google_login_vnc
-
-Chromium dijalankan sebagai proses biasa, bukan lewat Playwright: Google menolak login di browser yang diotomasi."""
-
 import os
 import subprocess
 import sys
@@ -23,7 +13,7 @@ def _worker_busy() -> bool:
     try:
         return any(w["id"] == join_queue.WORKER_ID and w.get("busy") for w in join_queue.workers())
     except Exception:
-        return False  # Redis tidak terjangkau: biarkan orangnya yang memutuskan
+        return False
 
 
 def main() -> int:
@@ -41,7 +31,6 @@ def main() -> int:
         [
             chromium,
             f"--user-data-dir={PROFILE_DIR}",
-            # sama dengan yang dipakai Playwright, supaya cookie terenkripsi dengan kunci yang sama dan bisa dibaca bot
             "--password-store=basic",
             "--no-sandbox",
             "--no-first-run",
@@ -59,7 +48,6 @@ def main() -> int:
     try:
         input()
     finally:
-        # tutup dengan sopan (SIGTERM) supaya Chromium menulis cookie ke profil sebelum keluar
         proc.terminate()
         try:
             proc.wait(timeout=20)

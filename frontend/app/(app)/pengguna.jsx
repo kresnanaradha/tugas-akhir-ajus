@@ -8,7 +8,6 @@ import { UserManagement } from "@/components/UserManagement";
 export default function PenggunaScreen() {
   const { user } = useAuth();
 
-  // bukan super admin: dikembalikan daripada menampilkan halaman yang tidak bisa dipakai (backend menolak /admin/users juga)
   if (user && user.role !== "super_admin") {
     return <Redirect href="/dashboard" />;
   }

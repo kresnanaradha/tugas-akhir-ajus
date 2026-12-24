@@ -9,12 +9,9 @@ import { BarChart } from "@/components/BarChart";
 import { HorizontalBarChart } from "@/components/HorizontalBarChart";
 import { StatCard } from "@/components/StatCard";
 
-// satu warna tetap per platform, ide yang sama dengan warna paket di admin.jsx
 const PLATFORM_COLORS = { google_meet: colors.info, zoom: colors.success, upload: colors.goldDeep };
 const PLATFORM_LABELS = { google_meet: "Google Meet", zoom: "Zoom", upload: "Upload" };
 
-// Tanggal di bawah tiap angka Volume Rapat. Minggu berjalan Senin sampai Minggu, sama
-// dengan date_trunc('week') server yang menghasilkan hitungannya.
 function volumeDates() {
   const fmt = (d, o) => new Intl.DateTimeFormat("id-ID", o).format(d);
   const now = new Date();
@@ -32,11 +29,11 @@ function volumeDates() {
 
 export default function LaporanScreen() {
   const dates = volumeDates();
-  const [status, setStatus] = useState("loading"); // loading | error | done
+  const [status, setStatus] = useState("loading");
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
-  const [actions, setActions] = useState(null); // null = memuat, false = gagal
-  const [team, setTeam] = useState(null); // null = tidak punya team (atau gagal): bagiannya tetap tersembunyi
+  const [actions, setActions] = useState(null);
+  const [team, setTeam] = useState(null);
 
   useEffect(() => {
     getReportStats()
@@ -62,8 +59,6 @@ export default function LaporanScreen() {
       .catch(() => setActions(false));
   }, []);
 
-  // item di sini milik suatu rapat (meeting_id + index) dan menandainya selesai harus memperbarui hitungan halaman ini juga
-  // (daftar terbuka, pembagian terbuka/selesai per penanggung jawab). Optimistis, dikembalikan kalau gagal
   function markDone(item) {
     setActions((a) => ({
       ...a,
@@ -75,8 +70,6 @@ export default function LaporanScreen() {
       ),
     }));
     toggleActionItem(item.meeting_id, item.index, true).catch(() => {
-      // Dikembalikan dengan menaruhnya di akhir daftar - urutan asli yang persis
-      // tidak sepadan dilacak untuk jalur gagal yang seharusnya jarang.
       setActions((a) => ({
         ...a,
         done: a.done - 1,
@@ -147,7 +140,6 @@ export default function LaporanScreen() {
               <View style={styles.chartCard}>
                 <Text style={styles.chartTitle}>Distribusi Platform</Text>
                 <View style={styles.chartBody}>
-                  {/* semua platform, walau 0, supaya kartunya tidak pernah berisi satu batang kesepian */}
                   <HorizontalBarChart
                     labelWidth={90}
                     fill
@@ -294,7 +286,6 @@ const styles = StyleSheet.create({
   },
   exportButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
-  // stretch + kartu terakhir yang tumbuh: kedua kolom berakhir di garis yang sama, tidak ada celah kosong di bawah yang lebih pendek
   columns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
   column: { flex: 1, minWidth: 280, gap: spacing.md },
   openRow: { flexDirection: "row", gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colors.border },
@@ -313,7 +304,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     ...shadow.card,
   },
-  // Grafiknya di tengah kartu yang diregangkan sampai setinggi tetangganya.
   chartBody: { flex: 1, justifyContent: "space-evenly", gap: spacing.md },
   chartTitle: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 

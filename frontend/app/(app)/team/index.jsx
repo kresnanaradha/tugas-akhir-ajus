@@ -7,8 +7,6 @@ import { colors } from "@/constants/theme";
 import { getBillingStatus, getMyTeam } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
-// sengaja tidak dibuat: sub-team bersarang dan kuota kursi (Team biaya tetap). Berbagi per rapat ada di rapat/[id].jsx
-
 function PageHeader({ title, count, description }) {
   return (
     <View style={styles.headerRow}>
@@ -29,8 +27,8 @@ function PageHeader({ title, count, description }) {
 
 export default function TeamScreen() {
   const { user, updateUser } = useAuth();
-  const [status, setStatus] = useState("loading"); // loading | error | done
-  const [teamData, setTeamData] = useState(null); // {team, members} | null
+  const [status, setStatus] = useState("loading");
+  const [teamData, setTeamData] = useState(null);
   const [plan, setPlan] = useState("free");
   const [error, setError] = useState("");
 

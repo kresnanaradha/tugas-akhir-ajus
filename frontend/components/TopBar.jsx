@@ -11,25 +11,20 @@ import { StatusPill } from "./StatusPill";
 
 const DAY_MS = 86400000;
 
-// onMenu hanya diberikan di layar sempit (ponsel): menampilkan tombol menu yang membuka menu samping, dan nama pengguna disembunyikan
 export function TopBar({ onMenu }) {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
-  const [recent, setRecent] = useState(null); // null = belum dimuat
-  const [openMenu, setOpenMenu] = useState(null); // null | "bell"
+  const [recent, setRecent] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null);
   const pathname = usePathname();
 
-  // menu ditutup juga kalau halaman berpindah lewat jalan lain (tombol kembali, tautan di halaman)
   useEffect(() => setOpenMenu(null), [pathname]);
 
-  // pindah halaman dari dropdown: tutup menu lalu navigasi
   const go = (href) => {
     setOpenMenu(null);
     router.push(href);
   };
 
-  // satu pengambilan data untuk badge (ada rapat 24 jam terakhir?) dan dropdown lonceng. Bilah ini ada di setiap halaman, jadi berjalan sekali per navigasi
-  // super admin hanya mengelola sistem: tanpa pencarian rapat dan lonceng rapat (dan tanpa pengambilan datanya)
   const isAdmin = user?.role === "super_admin";
   useEffect(() => {
     if (isAdmin) return;
@@ -43,7 +38,6 @@ export function TopBar({ onMenu }) {
   function runSearch() {
     const q = search.trim();
     if (!q) return;
-    // cari di daftar Rapat (berdasarkan judul), bukan Knowledge Base: itu opt in dan hanya Pro
     router.push(`/rapat?q=${encodeURIComponent(q)}`);
     setSearch("");
   }
@@ -106,7 +100,6 @@ export function TopBar({ onMenu }) {
         </View>
         )}
 
-        {/* dropdown pengguna dibuang: Pengaturan, Billing, dan Keluar ada di sidebar */}
         <View style={styles.userChip}>
           <View style={styles.avatar}>
             <Text style={styles.avatarLabel}>{initialsOf(user?.name)}</Text>
@@ -133,7 +126,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
-    // membuat stacking context untuk bilah supaya dropdown (zIndex 50) tampil di atas isi halaman mana pun
     position: "relative",
     zIndex: 30,
   },
@@ -152,11 +144,9 @@ const styles = StyleSheet.create({
   searchInput: { ...type.body, color: colors.ink, flex: 1, outlineStyle: "none" },
   right: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
 
-  // menutupi layar di belakang dropdown yang terbuka supaya klik di mana saja menutupnya (tanpa dependensi tambahan)
   overlay: { position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 },
 
   hover: { backgroundColor: colors.surfaceSunken },
-  // react-native-web memberi tiap View konteks tumpukan sendiri (z-index 0), jadi zIndex dropdown saja tidak cukup mengalahkan lapisan penutup
   raised: { zIndex: 50 },
   bellWrap: { position: "relative", padding: 6, borderRadius: radius.sm },
   badge: {

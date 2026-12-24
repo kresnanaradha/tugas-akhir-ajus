@@ -1,5 +1,3 @@
-"""Halaman Laporan (/reports/*) dan Perbandingan Rapat (/perbandingan/*)."""
-
 from flask import Blueprint, jsonify, request, session
 
 from pipeline import artifacts, auth_store, meetings_store, report_pdf, report_stats
@@ -14,29 +12,24 @@ bp = Blueprint("reports", __name__)
 @bp.get("/reports/stats")
 @login_required
 def reports_stats_route():
-    """Seperti /admin/stats tapi hanya rapat user ini (halaman Laporan)."""
     return jsonify(report_stats.get_stats(session["user_id"]))
 
 
 @bp.get("/reports/team")
 @login_required
 def reports_team():
-    """Pemakaian team si pemanggil (null kalau tidak punya team) untuk halaman Laporan."""
     return jsonify(report_stats.team_usage(session["user_id"]))
 
 
 @bp.get("/reports/action-items")
 @login_required
 def reports_action_items():
-    """Semua action item di seluruh rapat user ini. Dipisah dari /reports/stats karena membaca
-    tiap ringkasan dari R2 dan lambat saat cache dingin."""
     return jsonify(report_stats.action_item_rollup(session["user_id"]))
 
 
 @bp.get("/reports/export")
 @login_required
 def reports_export():
-    """Versi PDF halaman Laporan."""
     user = auth_store.get_user(session["user_id"])
     pdf_bytes = report_pdf.generate_user_report(
         report_stats.get_stats(session["user_id"]),
@@ -50,7 +43,6 @@ _comparison_cache: dict = {}
 
 
 def _load_two_meetings():
-    """Dua rapat dalam permintaan perbandingan beserta ringkasannya, atau respons error."""
     a_id, b_id = request.args.get("a"), request.args.get("b")
     if not a_id or not b_id:
         return None, (jsonify({"error": "Parameter a dan b (id rapat) wajib diisi"}), 400)
@@ -63,8 +55,6 @@ def _load_two_meetings():
 
 
 def _comparison_analysis(meeting_a, meeting_b):
-    """Perbandingan AI dua rapat, None kalau salah satu belum punya ringkasan. Di-cache supaya membuka halaman lagi atau
-    ekspor PDF tidak memanggil model lagi. ponytail: dict di dalam proses, hilang saat restart"""
     if not meeting_a["summary"] or not meeting_b["summary"]:
         return None
     key = (meeting_a["id"], meeting_b["id"], hash(str(meeting_a["summary"]) + str(meeting_b["summary"])))
@@ -76,7 +66,6 @@ def _comparison_analysis(meeting_a, meeting_b):
 @bp.get("/perbandingan/analisis")
 @login_required
 def perbandingan_analisis():
-    """Perbandingan AI yang tampil di bagian atas halaman Perbandingan."""
     pair, error = _load_two_meetings()
     if error:
         return error
@@ -84,13 +73,12 @@ def perbandingan_analisis():
         return jsonify(_comparison_analysis(*pair))
     except Exception as e:
         print(f"[perbandingan] AI comparison failed: {e}")
-        return jsonify({"error": "Perbandingan AI gagal dibuat"}), 424  # bukan 502, lihat catatan di routes/billing.py
+        return jsonify({"error": "Perbandingan AI gagal dibuat"}), 424
 
 
 @bp.get("/perbandingan/export")
 @login_required
 def perbandingan_export():
-    """PDF halaman Perbandingan, lengkap dengan perbandingan AI kalau ada."""
     pair, error = _load_two_meetings()
     if error:
         return error
@@ -99,7 +87,7 @@ def perbandingan_export():
         analysis = _comparison_analysis(meeting_a, meeting_b)
     except Exception as e:
         print(f"[perbandingan] AI comparison failed for the PDF: {e}")
-        analysis = None  # PDF berdampingan tetap berguna
+        analysis = None
 
     user = auth_store.get_user(session["user_id"])
     pdf_bytes = report_pdf.generate_comparison_report(meeting_a, meeting_b, generated_by=user["name"], analysis=analysis)

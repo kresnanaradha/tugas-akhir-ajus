@@ -6,8 +6,6 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { PasswordInput } from "@/components/PasswordInput";
 import { resetPassword } from "@/lib/api";
 
-// Tujuan tautan di email reset password (POST /auth/forgot). Publik:
-// ada di luar (app)/ supaya pengunjung yang belum login tidak dialihkan ke /login.
 export default function ResetPasswordScreen() {
   const { token } = useLocalSearchParams();
   const [password, setPassword] = useState("");

@@ -1,5 +1,3 @@
-"""/auth/*: daftar, masuk, keluar, profil sendiri, lupa dan ganti password."""
-
 import psycopg2.errors
 from flask import Blueprint, current_app, jsonify, request, session
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
@@ -34,9 +32,7 @@ def auth_register():
     return jsonify(user)
 
 
-# login gagal lebih dari 5 kali untuk satu email: terkunci 15 menit (menebak password satu akun jadi tidak mungkin)
 _LOGIN_WINDOW_S, _LOGIN_MAX = 15 * 60, 5
-# lupa password: paling banyak 3 email per alamat per jam, supaya fitur ini tidak dipakai membanjiri satu kotak masuk
 _FORGOT_WINDOW_S, _FORGOT_MAX = 3600, 3
 
 
@@ -77,14 +73,12 @@ def auth_me():
         return jsonify({"error": "Belum login"}), 401
     user = auth_store.get_user(user_id)
     if user is None or not user["active"]:
-        # baris user sudah hilang atau dinonaktifkan, buang cookie yang basi
         session.clear()
         return jsonify({"error": "Belum login"}), 401
     return jsonify(user)
 
 
 def _check_current_password(me: dict, password):
-    """None kalau password saat ini benar, selain itu respons error. Tebakan salah dibatasi seperti login."""
     key = f"password:{me['id']}"
     if common.too_many_attempts(key, _LOGIN_MAX):
         return jsonify({"error": "Terlalu banyak percobaan. Coba lagi dalam 15 menit."}), 429
@@ -98,7 +92,6 @@ def _check_current_password(me: dict, password):
 @bp.patch("/auth/me")
 @login_required
 def update_own_profile():
-    """Ubah profil sendiri. Hanya kolom yang dikirim yang berubah."""
     data = request.get_json(silent=True) or {}
     name, email, phone = data.get("name"), data.get("email"), data.get("phone")
     if name is not None and not str(name).strip():
@@ -108,7 +101,6 @@ def update_own_profile():
     if email is not None:
         if not common.valid_email(email):
             return jsonify({"error": "Format email tidak valid"}), 400
-        # email adalah jalan untuk mereset password, jadi sesi yang dibajak tidak boleh cukup untuk menggantinya
         me = auth_store.get_user(session["user_id"])
         if email.strip().lower() != me["email"]:
             error = _check_current_password(me, data.get("current_password"))
@@ -130,8 +122,6 @@ def update_own_profile():
 @bp.post("/auth/me/deactivate")
 @login_required
 def deactivate_own_account():
-    """Nonaktifkan, bukan hapus (rapat menunjuk ke baris user), lalu logout. Super Admin ditolak, sama seperti di halaman
-    Manajemen Pengguna: kalau satu-satunya Super Admin menonaktifkan diri, tidak ada lagi yang bisa mengelola sistem."""
     if session.get("role") == "super_admin":
         return jsonify({"error": "Akun Super Admin tidak bisa dinonaktifkan sendiri"}), 400
     error = stop_billing(session["user_id"])
@@ -150,10 +140,7 @@ _reset_serializer = lambda: URLSafeTimedSerializer(current_app.secret_key, salt=
 
 @bp.post("/auth/forgot")
 def forgot_password():
-    """Selalu menjawab ok supaya tidak bisa dipakai mencari email yang terdaftar. Token ditandatangani dan terikat ke
-    hash password saat ini, jadi hanya berlaku sekali."""
     email = ((request.get_json(silent=True) or {}).get("email") or "").strip().lower()
-    # sudah tiga kali: dilewati diam-diam dan tetap menjawab ok, supaya jawabannya tidak membocorkan email itu terdaftar
     email_key = f"forgot:{email}"
     if email and common.too_many_attempts(email_key, _FORGOT_MAX):
         return jsonify({"ok": True})
@@ -189,7 +176,6 @@ def reset_password():
 @bp.post("/auth/me/password")
 @login_required
 def change_own_password():
-    """Butuh password saat ini, beda dengan reset oleh admin."""
     data = request.get_json(silent=True) or {}
     current_password, new_password = data.get("current_password"), data.get("new_password")
     if not current_password or not new_password:

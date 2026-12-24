@@ -3,8 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
-// grafik batang untuk satu deret waktu, View biasa bukan library grafik. Batang maksimal 24px dengan ujung membulat, satu
-// warna, dan tooltip saat hover bukan angka di bawah setiap batang
 export function BarChart({ data, color = colors.gold, height = 120 }) {
   const [hovered, setHovered] = useState(null);
   const max = Math.max(1, ...data.map((d) => d.value));

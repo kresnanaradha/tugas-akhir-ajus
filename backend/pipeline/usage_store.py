@@ -25,17 +25,14 @@ CREATE TABLE IF NOT EXISTS replicate_usage (
 """
 )
 
-GPU_USD_PER_SECOND = 0.000975  # GPU L40S di Replicate, cek replicate.com/pricing kalau terlihat janggal
+GPU_USD_PER_SECOND = 0.000975
 
-# USD per 1 juta token, ditulis langsung (OpenAI tidak punya API harga). Cek openai.com/api/pricing kalau terlihat janggal
 _PRICING_PER_1M_USD = {
     "gpt-4o-mini": {"input": 0.15, "output": 0.60},
 }
 
 
 def log_usage(meeting_id: str | None, call_type: str, model: str, usage) -> None:
-    """Catat pemakaian token (`response.usage`) dari satu panggilan OpenAI."""
-
     execute(
         "INSERT INTO api_usage (meeting_id, call_type, model, prompt_tokens, completion_tokens, created_at) "
         "VALUES (%s, %s, %s, %s, %s, %s)",
@@ -44,8 +41,6 @@ def log_usage(meeting_id: str | None, call_type: str, model: str, usage) -> None
 
 
 def log_gpu(meeting_id: str | None, gpu_seconds: float) -> None:
-    """Catat detik GPU satu prediksi Replicate (`metrics.predict_time`)."""
-
     execute(
         "INSERT INTO replicate_usage (meeting_id, gpu_seconds, created_at) VALUES (%s, %s, %s)",
         (meeting_id, gpu_seconds, datetime.now()),
@@ -53,8 +48,6 @@ def log_gpu(meeting_id: str | None, gpu_seconds: float) -> None:
 
 
 def gpu_cost() -> dict:
-    """{"total_usd", "call_count", "since"}, bentuk sama dengan total_cost(). Hanya transkripsi sejak pencatatan ini ada."""
-
     row = fetch_one("SELECT COALESCE(SUM(gpu_seconds), 0) AS seconds, COUNT(*) AS n, MIN(created_at) AS since FROM replicate_usage")
     seconds, count, since = row["seconds"], row["n"], row["since"]
     return {
@@ -65,9 +58,6 @@ def gpu_cost() -> dict:
 
 
 def total_cost() -> dict:
-    """{"total_usd", "call_count", "since"}. `since` adalah panggilan pertama yang tercatat: panggilan lama tidak punya data
-    token dan tidak diperkirakan, jadi dashboard menulis "sejak <tanggal>", bukan mengklaim sepanjang waktu."""
-
     rows = fetch_all(
         "SELECT model, SUM(prompt_tokens) AS pt, SUM(completion_tokens) AS ct, "
         "COUNT(*) AS n, MIN(created_at) AS since FROM api_usage GROUP BY model"

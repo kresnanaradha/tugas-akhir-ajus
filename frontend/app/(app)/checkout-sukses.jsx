@@ -7,7 +7,6 @@ import { colors, radius, spacing, type } from "@/constants/theme";
 import { getBillingStatus } from "@/lib/api";
 
 const PLAN_LABEL = { free: "Free", pro: "Pro", team: "Team" };
-// webhook dan redirect ini tiba hampir bersamaan, jadi paket mungkin belum diperbarui: pantau sebentar
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 15000;
 
@@ -22,7 +21,7 @@ export default function CheckoutSuksesScreen() {
       getBillingStatus()
         .then((data) => {
           setSubscription(data);
-          if (data.status === "active" && !data.pending_plan) return; // selesai - paket terkonfirmasi
+          if (data.status === "active" && !data.pending_plan) return;
           if (Date.now() >= deadlineRef.current) {
             setTimedOut(true);
             return;
@@ -41,7 +40,6 @@ export default function CheckoutSuksesScreen() {
     return () => clearTimeout(pollTimer.current);
   }, []);
 
-  // ganti paket: paket lama masih "active" selama paket baru menunggu webhook
   const confirmed = subscription?.status === "active" && !subscription?.pending_plan;
 
   return (

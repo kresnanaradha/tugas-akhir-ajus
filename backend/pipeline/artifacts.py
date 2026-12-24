@@ -1,5 +1,3 @@
-"""File rapat di R2, semuanya di bawah <meeting_id>/ (id yang sama dengan tabel meetings)."""
-
 import json
 
 from . import storage

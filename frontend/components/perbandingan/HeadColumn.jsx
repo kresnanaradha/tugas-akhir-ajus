@@ -1,4 +1,3 @@
-// kolom kepala satu sisi perbandingan: pemilih rapat dan kartu header rapat terpilih (judul, tanggal, status)
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
@@ -7,16 +6,12 @@ import { styles } from "@/components/perbandingan/styles";
 import { colors, radius } from "@/constants/theme";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
 
-// Aksen per platform yang sama dengan components/MeetingRow.jsx, di sini sebagai tepi atas
-// berwarna di kartu header tiap rapat.
 const PLATFORM_ACCENT = {
   google_meet: colors.success,
   zoom: colors.info,
   upload: colors.gold,
 };
 
-// <select> mentah (aplikasi web saja): dropdown bawaan menangani daftar panjang dan keyboard. appearance none membuang
-// panah bawaan browser supaya chevron Feather sesuai dengan sisa aplikasi
 function MeetingPicker({ meetings, value, onChange, placeholder }) {
   return (
     <View style={{ position: "relative", justifyContent: "center" }}>

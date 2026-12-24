@@ -1,4 +1,3 @@
-// perbandingan AI dua rapat: kesamaan, perbedaan, perkembangan, dan kesimpulan
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";

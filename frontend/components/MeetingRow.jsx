@@ -7,7 +7,6 @@ import { colors, radius, spacing, type } from "@/constants/theme";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 
-// ikon dan aksen per platform, kira-kira warna merek (Feather tidak punya logo Zoom atau Meet)
 const PLATFORM_ACCENT = {
   google_meet: { icon: "video", bg: colors.successSoft, fg: colors.success },
   zoom: { icon: "video", bg: colors.infoSoft, fg: colors.info },
@@ -15,7 +14,6 @@ const PLATFORM_ACCENT = {
 };
 const DEFAULT_ACCENT = { icon: "video", bg: colors.surfaceSunken, fg: colors.inkFaint };
 
-// di bawah lebar ini (mis. kolom samping Rapat Baru) tanggal dan status pindah ke bawah judul, kalau tidak judul tinggal "R..."
 const COMPACT_WIDTH = 460;
 
 export function MeetingRow({ meeting, selected, onSelect }) {
@@ -28,8 +26,6 @@ export function MeetingRow({ meeting, selected, onSelect }) {
     </Text>
   );
 
-  // Dengan onSelect baris hanya memilih (panel pratinjau halaman Rapat); tanpanya,
-  // ia membuka halaman detail seperti dulu (dashboard).
   const row = (
       <Pressable
         style={StyleSheet.flatten([styles.row, selected && styles.rowSelected])}

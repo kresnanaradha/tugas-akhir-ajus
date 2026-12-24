@@ -20,11 +20,6 @@ import { TranskripTab } from "@/components/rapat/TranskripTab";
 import { useTranscriptEditor } from "@/hooks/useTranscriptEditor";
 import { useAuth } from "@/lib/auth-context";
 
-// Halaman detail satu rapat: memuat rapat, memantau statusnya selama masih direkam/diproses, lalu menampilkan header
-// dan tiga tab. Isi tiap tab ada di components/rapat/.
-
-// polling menyerah setelah sekian permintaan gagal berturut-turut. Permintaan gagal tidak memberi tahu apa-apa soal job-nya (gangguan,
-// Docker lambat), hanya respons 200 dengan status "failed" yang memberi tahu, jadi ia mencoba lagi daripada membekukan halaman
 const MAX_CONSECUTIVE_POLL_FAILURES = 10;
 const LIVE_STATUSES = ["queued", "joining", "recording", "stopping", "processing"];
 
@@ -38,20 +33,19 @@ export default function MeetingDetailScreen() {
   const { id } = useLocalSearchParams();
   const { user } = useAuth();
   const [sharingTeam, setSharingTeam] = useState(false);
-  const [screenStatus, setScreenStatus] = useState("loading"); // loading | error | done
+  const [screenStatus, setScreenStatus] = useState("loading");
   const [meeting, setMeeting] = useState(null);
   const [error, setError] = useState("");
   const [currentTime, setCurrentTime] = useState(0);
   const videoRef = useRef(null);
   const [activeTab, setActiveTab] = useState("ringkasan");
 
-  // State job langsung (hanya relevan saat meeting.status salah satu dari LIVE_STATUSES)
-  const [liveStatus, setLiveStatus] = useState(null); // null kalau sudah selesai/tidak live
+  const [liveStatus, setLiveStatus] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [liveError, setLiveError] = useState("");
   const pollTimer = useRef(null);
   const pollFailures = useRef(0);
-  const currentId = useRef(null); // id yang sedang dibuka: balasan untuk rapat lain (atau setelah pergi) dibuang
+  const currentId = useRef(null);
   const [processBusy, setProcessBusy] = useState(false);
   const [processError, setProcessError] = useState("");
   const router = useRouter();
@@ -64,7 +58,6 @@ export default function MeetingDetailScreen() {
   const [titleError, setTitleError] = useState("");
   const editor = useTranscriptEditor(id, setMeeting);
 
-  // meeting yang dimuat juga mengembalikan editor ke yang tersimpan
   function showMeeting(data) {
     setMeeting(data);
     editor.load(data);
@@ -97,8 +90,6 @@ export default function MeetingDetailScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // GET /jobs/<id> hanya tahu job di memori proses server itu, jadi 404 bukan berarti gagal (restart, worker
-  // lain). Baris rapat punya status yang sebenarnya: pantau itu sampai tidak live lagi.
   function pollMeeting() {
     getMeeting(id)
       .then((fresh) => {
@@ -147,8 +138,6 @@ export default function MeetingDetailScreen() {
   }
 
   function handleStop() {
-    // kirim dan lupakan, polling berikutnya menunjukkan status sebenarnya. Perlu .catch: stop yang tiba setelah job selesai
-    // mendapat 404 dan akan menjatuhkan halaman saat dev
     stopJob(id).catch(() => {});
   }
 
@@ -168,7 +157,6 @@ export default function MeetingDetailScreen() {
     }
   }
 
-  // Rekaman yang disimpan tanpa AI (Free, melewati menit minggu ini): serahkan ke transkriber.
   async function handleProcessNow() {
     setProcessBusy(true);
     setProcessError("");
@@ -219,10 +207,9 @@ export default function MeetingDetailScreen() {
   }
 
   const stats = meetingStats(meeting || {});
-  const canEdit = !!meeting?.can_edit; // anggota team hanya membaca, backend menolak ubahan mereka
+  const canEdit = !!meeting?.can_edit;
   const isLive = liveStatus && liveStatus !== "failed";
   const isLiveFailed = liveStatus === "failed";
-  // gagal tanpa rekaman: tidak ada angka, tab, atau yang bisa dibagikan, cukup kartu penjelasan
   const noRecording = isLiveFailed || (meeting?.status === "failed" && !meeting.recording);
 
   return (
@@ -245,7 +232,6 @@ export default function MeetingDetailScreen() {
 
         {screenStatus === "done" && meeting && (
           <>
-            {/* Header */}
             <View style={styles.headerCard}>
               <View style={styles.badgeRow}>
                 <StatusPill status={isLive || isLiveFailed ? liveStatus : meeting.status} />
@@ -253,7 +239,6 @@ export default function MeetingDetailScreen() {
                   <Feather name="video" size={12} color={colors.inkSoft} />
                   <Text style={styles.platformBadgeLabel}>{PLATFORM_LABEL[meeting.platform] || meeting.platform}</Text>
                 </View>
-                {/* tombol-tombol rapat, rata kanan */}
                 <View style={[styles.badgeRow, { marginLeft: "auto" }]}>
                 {!isLive && !!meeting.summary && (
                   <Pressable style={styles.smallButton} onPress={() => window.open(getMeetingExportUrl(meeting.id), "_blank")}>
@@ -294,7 +279,6 @@ export default function MeetingDetailScreen() {
                   onCancel={() => setConfirmDelete(false)}
                   onConfirm={handleDeleteMeeting}
                 />
-
 
               </View>
               {editingTitle ? (
@@ -351,12 +335,10 @@ export default function MeetingDetailScreen() {
               </View>
             </View>
 
-            {/* Tampilan live - bot masih bergabung/merekam/memproses */}
             {isLive && <LiveStatusCard liveStatus={liveStatus} elapsed={elapsed} canEdit={canEdit && !meeting.source_meeting_id} onStop={handleStop} />}
 
             {noRecording && <FailedCard meeting={meeting} reason={liveError} />}
 
-            {/* Direkam dan disimpan, tapi tidak diproses AI (Free, melewati menit minggu ini) */}
             {!isLive && !isLiveFailed && meeting.status === "limited" && (
               <View style={styles.liveCard}>
                 <View style={styles.liveFailedRow}>
@@ -388,7 +370,6 @@ export default function MeetingDetailScreen() {
               </View>
             )}
 
-            {/* Pemrosesan gagal tapi rekamannya tersimpan: bisa diproses ulang (kuota paket dicek di server) */}
             {!isLive && !isLiveFailed && meeting.status === "failed" && !!meeting.recording && canEdit && (
               <View style={styles.liveCard}>
                 <View style={styles.liveFailedRow}>
@@ -414,7 +395,6 @@ export default function MeetingDetailScreen() {
               </View>
             )}
 
-            {/* Selesai - tab Ringkasan AI / Transkrip / Rekaman */}
             {!isLive && !noRecording && meeting.status !== "limited" && (
               <>
                 <View style={styles.statRow}>

@@ -2,7 +2,6 @@ import { StyleSheet } from "react-native";
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 
-// gaya halaman detail rapat, dipakai bersama oleh halaman dan semua komponen di folder ini
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
   scrollContent: { alignItems: "center", paddingVertical: spacing.lg, paddingHorizontal: "5%" },
@@ -36,7 +35,6 @@ export const styles = StyleSheet.create({
   metaText: { ...type.body, color: colors.inkSoft },
   metaIconGap: { marginLeft: spacing.md },
 
-  // Tampilan live
   liveCard: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -85,7 +83,6 @@ export const styles = StyleSheet.create({
 
   liveFailedRow: { flexDirection: "row", alignItems: "center", gap: 10 },
 
-  // Bilah tab
   tabBar: {
     flexDirection: "row",
     backgroundColor: colors.surfaceSunken,
@@ -316,7 +313,6 @@ export const styles = StyleSheet.create({
   mergeMenuItemLabel: { ...type.small, fontWeight: "600", color: colors.ink },
   syncNote: { ...type.small, color: colors.inkFaint, fontStyle: "italic" },
 
-  // Editor transkrip (tab Transkrip)
   editorGrid: { flexDirection: "row", gap: spacing.xl, alignItems: "flex-start" },
   editorCol: { flex: 1, gap: spacing.md },
   editorColHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -346,11 +342,9 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  // z-index hanya menang di dalam satu stacking context: mengangkat seluruh baris yang terbuka menjaga dropdown "pindahkan ke" di atas baris berikutnya
   editorLineRowElevated: { position: "relative", zIndex: 20 },
   editorLineHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   editorLineRowActive: { backgroundColor: colors.goldSoft, borderLeftWidth: 3, borderLeftColor: colors.gold },
-  // pasangan read-only dari editorLinesBox/editorLineRow: tata letak sama, tapi diredupkan supaya tidak terlihat seperti form kedua
   suggestLinesBox: {
     backgroundColor: colors.surface,
     borderWidth: 1,

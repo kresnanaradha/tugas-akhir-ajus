@@ -10,7 +10,6 @@ const CHECKS = [
   'Host menerima "Notulis Bot" dari ruang tunggu',
 ];
 
-// Rapat yang gagal tanpa menghasilkan rekaman: jelaskan apa yang terjadi dan apa yang bisa dilakukan.
 export function FailedCard({ meeting, reason }) {
   const router = useRouter();
   const upload = meeting.platform === "upload";

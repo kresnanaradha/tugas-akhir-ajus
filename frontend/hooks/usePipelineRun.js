@@ -1,8 +1,7 @@
 import { useState } from "react";
 
-// idle -> loading -> done/error untuk apa pun yang memanggil pipeline backend (upload) dan menunggu hasilnya
 export function usePipelineRun(runFn) {
-  const [status, setStatus] = useState("idle"); // idle | loading | error | done
+  const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
 

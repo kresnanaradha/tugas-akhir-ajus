@@ -1,7 +1,3 @@
-"""Mengumpulkan semua yang ditampilkan dashboard super admin - satu fungsi,
-satu putaran query (kebanyakan murah), bukan frontend membuat 5
-panggilan terpisah. Lihat GET /admin/stats di app.py."""
-
 from datetime import date
 
 from . import auth_store, billing_store, storage, usage_store
@@ -10,8 +6,6 @@ from .meetings_store import counts_by_period, daily_counts
 
 
 def teams_usage() -> list[dict]:
-    """Per team: anggota dan total rapat milik anggotanya (join gagal
-    dikecualikan, hitungannya sama dengan report_stats.team_usage), yang paling ramai dulu."""
     rows = fetch_all(
         """
         SELECT t.id, t.name, o.name AS owner_name,
@@ -41,8 +35,6 @@ def get_stats() -> dict:
     try:
         storage_bytes = storage.total_size_bytes()
     except Exception as e:
-        # R2 yang sesaat tidak terjangkau tidak boleh mengosongkan seluruh dashboard -
-        # angka lainnya dari Postgres, ketergantungan yang terpisah.
         print(f"[admin_stats] failed to get R2 storage size: {e}")
         storage_bytes = None
 

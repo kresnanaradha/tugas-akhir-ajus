@@ -1,4 +1,3 @@
-// kartu berjudul untuk satu bagian rapat (topik, keputusan, ringkasan...), dipakai baris perbandingan dan kartu AI
 import { Feather } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 import { styles } from "@/components/perbandingan/styles";

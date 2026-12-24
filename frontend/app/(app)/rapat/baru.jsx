@@ -30,7 +30,6 @@ export default function BuatRapatScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  // "Coba Rekam Lagi" dari rapat gagal: isi ulang tautannya. Yang lewat URL hanya id rapat, bukan tautan rapat (bisa berisi sandi)
   const { ulang } = useLocalSearchParams();
   useEffect(() => {
     if (!ulang) return;
@@ -42,7 +41,7 @@ export default function BuatRapatScreen() {
       .catch(() => {});
   }, [ulang]);
 
-  const [recent, setRecent] = useState(null); // null = memuat
+  const [recent, setRecent] = useState(null);
   useEffect(() => {
     listMeetings()
       .then((data) => setRecent(data.slice(0, 3).map((m) => ({ ...m, ...formatMeetingDate(m.created_at) }))))
@@ -54,8 +53,6 @@ export default function BuatRapatScreen() {
     setError("");
     try {
       const { job_id } = await startJoinMeeting(platform, url.trim(), numSpeakers ? Number(numSpeakers) : null);
-      // bergabung, merekam, dan memproses ditampilkan di halaman rapat (ia memantau GET /jobs/<id>), form ini hanya memulai
-      // job lalu menyerahkannya
       router.replace(`/rapat/${job_id}`);
     } catch (e) {
       setError(e.message || "Terjadi kesalahan");
@@ -185,7 +182,6 @@ const styles = StyleSheet.create({
   title: { ...type.h1, fontSize: 24, color: colors.ink },
   subtitle: { ...type.body, color: colors.inkSoft, marginBottom: spacing.lg },
 
-  // stretch: kolom kiri dan kanan sama tinggi supaya dasar kartunya sejajar
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
 
   card: {
@@ -255,7 +251,6 @@ const styles = StyleSheet.create({
 
   errorText: { ...type.small, color: colors.danger, marginTop: spacing.md },
 
-  // marginTop auto: tombol tetap di dasar kartu saat kartunya memanjang mengikuti kolom kanan
   actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm, marginTop: "auto", paddingTop: spacing.xl },
   cancelButton: {
     borderWidth: 1,

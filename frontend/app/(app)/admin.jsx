@@ -10,7 +10,6 @@ import { BarChart } from "@/components/BarChart";
 import { HorizontalBarChart } from "@/components/HorizontalBarChart";
 import { StatCard } from "@/components/StatCard";
 
-// satu warna tetap per paket, ide yang sama dengan warna platform di laporan.jsx
 const PLAN_COLORS = { free: colors.inkFaint, pro: colors.info, team: colors.success };
 const PLAN_LABELS = { free: "Free", pro: "Pro", team: "Team" };
 
@@ -33,7 +32,7 @@ function formatBytes(bytes) {
 
 export default function AdminScreen() {
   const { user } = useAuth();
-  const [status, setStatus] = useState("loading"); // loading | error | done
+  const [status, setStatus] = useState("loading");
   const [stats, setStats] = useState(null);
   const [error, setError] = useState("");
 
@@ -50,7 +49,6 @@ export default function AdminScreen() {
       });
   }, [user]);
 
-  // bukan super admin: dikembalikan daripada menampilkan halaman yang tidak bisa dipakai (backend menolak /admin/stats juga)
   if (user && user.role !== "super_admin") {
     return <Redirect href="/dashboard" />;
   }
@@ -208,7 +206,6 @@ const styles = StyleSheet.create({
   },
   exportButtonLabel: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
 
-  // stretch + kartu terakhir yang tumbuh: kedua kolom berakhir di garis yang sama, tidak ada celah kosong di bawah yang lebih pendek
   columns: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
   column: { flex: 1, minWidth: 280, gap: spacing.md },
   sectionLabel: { ...type.eyebrow, color: colors.inkFaint, marginTop: spacing.md },

@@ -3,9 +3,6 @@ import os
 import boto3
 from botocore.exceptions import ClientError
 
-# R2 berbicara S3, jadi klien boto3 biasa jalan dengan endpoint_url diarahkan ke endpoint R2 akun.
-# region "auto" yang dipakai dokumen Cloudflare. Nama bucket dibaca di dalam fungsi, bukan saat import:
-# di level modul hasilnya None saat .env belum dimuat
 _client = None
 
 
@@ -41,7 +38,6 @@ def get_text(key: str) -> str | None:
 
 
 def head(key: str) -> dict | None:
-    """{'size': int} kalau objeknya ada, selain itu None."""
     try:
         resp = _get_client().head_object(Bucket=_bucket(), Key=key)
     except ClientError as e:
@@ -52,7 +48,6 @@ def head(key: str) -> dict | None:
 
 
 def presigned_url(key: str, expires_in: int = 3600) -> str:
-    """Url R2 langsung berbatas waktu, supaya byte video tidak lewat Flask. Permintaan Range tetap jalan untuk scrubbing."""
     return _get_client().generate_presigned_url("get_object", Params={"Bucket": _bucket(), "Key": key}, ExpiresIn=expires_in)
 
 
@@ -71,8 +66,6 @@ def delete_object(key: str) -> None:
 
 
 def delete_prefix(prefix: str, keep: str | None = None) -> int:
-    """Hapus semua objek di bawah `prefix` (folder sebuah rapat), satu delete_object per key karena R2 rewel
-    soal delete_objects. `keep`: satu key yang dibiarkan (rekaman yang masih dipakai rapat salinan). Mengembalikan jumlahnya."""
     client = _get_client()
     keys = []
     continuation = None
@@ -92,8 +85,6 @@ def delete_prefix(prefix: str, keep: str | None = None) -> int:
 
 
 def total_size_bytes() -> int:
-    """Total ukuran bucket untuk dashboard admin. Menelusuri daftar per halaman (1000 key per panggilan), cukup
-    untuk puluhan rapat, catat ukuran di Postgres kalau sudah ribuan objek."""
     client = _get_client()
     total = 0
     continuation = None
@@ -110,13 +101,10 @@ def total_size_bytes() -> int:
 
 
 def download_to_file(key: str, local_path: str) -> None:
-    """Ambil objek ke path lokal. Transkriber butuh file asli dan rekamannya dibuat di
-    container lain."""
     _get_client().download_file(_bucket(), key, local_path)
 
 
 def upload_recording(local_path: str, meeting_id: str, keep_local: bool = False) -> str:
-    """Unggah rekaman selesai, hapus salinan lokal (kecuali keep_local), dan kembalikan key R2 (isi meetings.recording)."""
     ext = os.path.splitext(local_path)[1]
     key = f"{meeting_id}/recording{ext}"
     content_type = _CONTENT_TYPES.get(ext.lower(), "application/octet-stream")

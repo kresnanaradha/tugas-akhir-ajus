@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { PLATFORM_LABEL } from "@/lib/format";
 import { StatCard } from "@/components/StatCard";
 
-const REFRESH_MS = 5000; // sama dengan jarak detak transkriber (TTL detaknya 15 detik)
+const REFRESH_MS = 5000;
 
 function StatusPill({ busy, busyLabel, idleLabel }) {
   const s = busy
@@ -19,14 +19,13 @@ function StatusPill({ busy, busyLabel, idleLabel }) {
 
 export default function BotScreen() {
   const { user } = useAuth();
-  const [workers, setWorkers] = useState(null); // null = belum dimuat
+  const [workers, setWorkers] = useState(null);
   const [queue, setQueue] = useState(null);
 
   useEffect(() => {
     if (user?.role !== "super_admin") return;
     let alive = true;
     const load = () => {
-      // dua pemanggilan terpisah: yang satu gagal, yang lain tetap tampil
       getAdminWorkers().then((d) => alive && setWorkers(d)).catch(() => alive && setWorkers((w) => w ?? []));
       getAdminQueue().then((d) => alive && setQueue(d)).catch(() => {});
     };
@@ -38,7 +37,6 @@ export default function BotScreen() {
     };
   }, [user]);
 
-  // bukan super admin: dikembalikan daripada menampilkan halaman yang tidak bisa dipakai (backend menolak /admin/workers juga)
   if (user && user.role !== "super_admin") {
     return <Redirect href="/dashboard" />;
   }

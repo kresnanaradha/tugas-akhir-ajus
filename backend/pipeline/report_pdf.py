@@ -1,6 +1,3 @@
-"""Ekspor PDF (reportlab): laporan sistem admin, laporan milik user sendiri,
-notulen satu rapat, dan perbandingan dua rapat. Warna mengikuti frontend/constants/theme.js."""
-
 import io
 from datetime import datetime
 from xml.sax.saxutils import escape
@@ -95,7 +92,6 @@ def _detail_table(meetings: list[dict]) -> Table:
 
 
 def generate_report(stats: dict, meetings: list[dict], generated_by: str) -> bytes:
-    """Laporan admin: angka seluruh sistem, angka dashboard plus semua rapat."""
     s = _styles()
     m = stats["meetings"]
     success_rate = round(m["completed"] / max(1, m["total"]) * 100)
@@ -129,7 +125,6 @@ def generate_report(stats: dict, meetings: list[dict], generated_by: str) -> byt
 
 
 def generate_user_report(stats: dict, meetings: list[dict], generated_by: str) -> bytes:
-    """Laporan milik user sendiri: tata letak sama dengan versi admin tanpa MRR, biaya, penyimpanan, dan jumlah user."""
     s = _styles()
     m = stats["meetings"]
     success_rate = round(m["completed"] / max(1, m["total"]) * 100)
@@ -159,8 +154,6 @@ def generate_user_report(stats: dict, meetings: list[dict], generated_by: str) -
 
 
 def _meeting_cell(meeting: dict, full: bool = False) -> list:
-    """Isi satu rapat: satu kolom perbandingan, atau (full=True) seluruh notulen tanpa dipendekkan. Sel tabel menerima
-    daftar flowable, dan teksnya lewat escape() karena Paragraph membacanya sebagai markup."""
     title = ParagraphStyle("cellTitle", fontSize=12, textColor=_INK, fontName="Helvetica-Bold", spaceAfter=2)
     meta = ParagraphStyle("cellMeta", fontSize=8, textColor=_INK_SOFT, spaceAfter=10)
     heading = ParagraphStyle("cellHeading", fontSize=9, textColor=_GOLD_DEEP, fontName="Helvetica-Bold", spaceBefore=10, spaceAfter=4)
@@ -182,7 +175,6 @@ def _meeting_cell(meeting: dict, full: bool = False) -> list:
     flow.append(Paragraph(escape(", ".join(topics)) or "&ndash;", body))
 
     text = (summary.get("short_summary") or summary.get("executive_summary") or "").strip()
-    # dipendekkan: seluruh perbandingan adalah satu baris tabel dan reportlab tidak bisa memecah baris antar halaman
     if not full and len(text) > 500:
         text = text[:500].rsplit(" ", 1)[0] + "..."
     flow.append(Paragraph("RINGKASAN", heading))
@@ -199,14 +191,13 @@ def _meeting_cell(meeting: dict, full: bool = False) -> list:
     done = sum(1 for a in items if a.get("done"))
     flow.append(Paragraph(f"ACTION ITEM ({done}/{len(items)} selesai)", heading))
     for a in items:
-        mark = "[x]" if a.get("done") else "[ ]"  # font PDF bawaan tidak punya glyph kotak centang
+        mark = "[x]" if a.get("done") else "[ ]"
         who = " ".join(f"({escape(x)})" for x in (a.get("assignee"), a.get("due")) if x)
         flow.append(Paragraph(f"{mark} {escape(a.get('task') or '')} {who}", body))
     return flow
 
 
 def generate_meeting_report(meeting: dict, generated_by: str) -> bytes:
-    """Notulen satu rapat. `meeting` sudah berisi `summary`."""
     s = _styles(title_size=20)
     return _build("Notulen Rapat Notulis", [
         *_header(s, "Notulen Rapat", generated_by),
@@ -218,7 +209,6 @@ def generate_meeting_report(meeting: dict, generated_by: str) -> bytes:
 
 
 def _analysis_flow(analysis: dict | None) -> list:
-    """Blok perbandingan AI di bawah tabel, kosong kalau tidak ada."""
     if not analysis:
         return []
     heading = ParagraphStyle("anHeading", fontSize=9, textColor=_GOLD_DEEP, fontName="Helvetica-Bold", spaceBefore=8, spaceAfter=4)
@@ -238,7 +228,6 @@ def _analysis_flow(analysis: dict | None) -> list:
 
 
 def generate_comparison_report(meeting_a: dict, meeting_b: dict, generated_by: str, analysis: dict | None = None) -> bytes:
-    """Dua rapat berdampingan (satu baris tabel, satu sel per rapat), lalu perbandingan AI."""
     s = _styles(title_size=20)
     box = ("BOX", (0, 0), (0, 0), 1, _BORDER), ("BOX", (1, 0), (1, 0), 1, _BORDER)
     pad = [(side, (0, 0), (-1, -1), 10) for side in ("LEFTPADDING", "RIGHTPADDING", "TOPPADDING", "BOTTOMPADDING")]
@@ -246,7 +235,7 @@ def generate_comparison_report(meeting_a: dict, meeting_b: dict, generated_by: s
         [[_meeting_cell(meeting_a), _meeting_cell(meeting_b)]],
         colWidths=[8.7 * cm, 8.7 * cm],
         style=TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), *box, *pad]),
-        splitInRow=1,  # rapat dengan banyak keputusan lebih tinggi dari satu halaman
+        splitInRow=1,
     )
     return _build("Perbandingan Rapat Notulis", [
         *_header(s, "Perbandingan Rapat", generated_by),

@@ -7,8 +7,6 @@ import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getBillingStatus, listMeetings, searchKnowledgeBase, setKnowledgeBase } from "@/lib/api";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
 
-// hanya pencarian, tanpa chat: dosen ingin RAG knowledge base yang dicari orang, bukan chatbot. Query masuk ke
-// GET /knowledge-base/search dan kembali sebagai satu jawaban singkat plus potongan ringkasan yang cocok, tanpa riwayat
 const KIND_LABEL = {
   executive_summary: "Pokok Pembahasan",
   key_decision: "Keputusan",
@@ -71,13 +69,12 @@ function KbMeetingRow({ meeting, onRemove }) {
 }
 
 export default function KnowledgeBaseScreen() {
-  const [kbMeetings, setKbMeetings] = useState(null); // null = memuat
-  const [plan, setPlan] = useState(null); // null = memuat; Free tidak punya Knowledge Base (backend juga 402)
+  const [kbMeetings, setKbMeetings] = useState(null);
+  const [plan, setPlan] = useState(null);
   useEffect(() => {
     getBillingStatus().then((s) => setPlan(s.plan)).catch(() => setPlan("unknown"));
   }, []);
 
-  // Ambil ulang tiap kali fokus supaya rapat yang ditambahkan dari halamannya sendiri muncul di sini.
   useFocusEffect(
     useCallback(() => {
       listMeetings()
@@ -94,13 +91,12 @@ export default function KnowledgeBaseScreen() {
   }
 
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("idle"); // idle | loading | error | done
+  const [status, setStatus] = useState("idle");
   const [answer, setAnswer] = useState(null);
   const [results, setResults] = useState([]);
-  const [showAll, setShowAll] = useState(false); // sumber: 3 teratas dulu, sisanya lewat "Lihat lainnya"
+  const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState("");
 
-  // supaya pencarian di TopBar (atau tautan apa pun) bisa membuka pencarian lewat /knowledge-base?q=...
   const { q: initialQuery } = useLocalSearchParams();
   useEffect(() => {
     if (initialQuery) runSearch(String(initialQuery));
@@ -212,7 +208,6 @@ export default function KnowledgeBaseScreen() {
 
         </View>
 
-        {/* satu kolom di tengah: jawaban, sumber berjajar, lalu daftar rapat di Knowledge Base */}
         <View style={[styles.stack, { maxWidth: showHero ? 720 : 1120 }]}>
           {showHero && kbCard}
 

@@ -1,4 +1,3 @@
-// baris perbandingan: bagian yang sama dari rapat A dan B berdampingan
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
@@ -6,8 +5,6 @@ import { SectionCard } from "@/components/perbandingan/SectionCard";
 import { styles } from "@/components/perbandingan/styles";
 import { colors } from "@/constants/theme";
 
-// Satu baris perbandingan per bagian, dalam urutan permintaan dosen: topik
-// dulu, ringkasan (dipotong) sesudahnya. Masing-masing merender kartu SATU rapat.
 export const SECTIONS = [
   {
     icon: "hash",
@@ -91,7 +88,6 @@ export const SECTIONS = [
   },
 ];
 
-// Kartu A dan B berdampingan; barisnya meregang supaya kedua kartu sama tinggi.
 export function CompareRow({ section, left, right }) {
   const cell = (state) => {
     const meeting = state.data;

@@ -1,5 +1,3 @@
-"""/billing/*: paket langganan lewat Xendit (checkout, batal, webhook)."""
-
 import hmac
 import os
 import uuid
@@ -34,8 +32,6 @@ def billing_status():
 @bp.post("/billing/checkout")
 @login_required
 def billing_checkout():
-    """Mulai checkout Xendit dan kembalikan kunci SDK untuk form bayar di halaman Billing. Paket baru berubah saat
-    webhook melaporkan payment_session.completed."""
     plan = (request.get_json(force=True) or {}).get("plan")
     if plan not in billing_store.PLAN_PRICES:
         return jsonify({"error": f"unknown plan '{plan}', expected one of {list(billing_store.PLAN_PRICES)}"}), 400
@@ -43,16 +39,14 @@ def billing_checkout():
     user_id = session["user_id"]
     reference_id = f"{user_id}-{plan}-{uuid.uuid4().hex[:8]}"
     try:
-        # tidak dinamai `session`, itu milik flask
         checkout_session = create_subscription_session(
             reference_id=reference_id,
             plan_amount=billing_store.PLAN_PRICES[plan],
             email=auth_store.get_user(user_id)["email"],
-            origin=common.LOCAL_FRONTEND_URL,  # alamat web (HTTPS) yang boleh memuat form bayar Xendit
+            origin=common.LOCAL_FRONTEND_URL,
         )
     except requests.HTTPError as e:
         print(f"[billing] checkout Xendit {e.response.status_code}: {e.response.text}")
-        # bukan 502: Cloudflare mengganti jawaban 502 dari server dengan halaman errornya sendiri, jadi pesan ini tidak sampai ke browser
         return jsonify({"error": f"Xendit error: {e.response.text}"}), 424
 
     billing_store.start_checkout(
@@ -64,7 +58,6 @@ def billing_checkout():
 @bp.post("/billing/checkout/cancel")
 @login_required
 def billing_checkout_cancel():
-    """User keluar dari halaman Xendit, lupakan checkout yang belum dibayar."""
     billing_store.clear_pending(session["user_id"])
     return jsonify(billing_store.get_subscription(session["user_id"]))
 
@@ -72,8 +65,6 @@ def billing_checkout_cancel():
 @bp.post("/billing/cancel")
 @login_required
 def billing_cancel():
-    """Turun ke Free di akhir periode berbayar. Plan Xendit dinonaktifkan dulu: kalau gagal, pembatalan tidak disimpan,
-    supaya user tidak mengira sudah berhenti padahal masih ditagih."""
     return stop_billing(session["user_id"]) or jsonify(billing_store.get_subscription(session["user_id"]))
 
 
@@ -94,8 +85,6 @@ def stop_billing(user_id):
 @bp.get("/billing/card")
 @login_required
 def billing_card():
-    """Kartu yang dipakai untuk tagihan bulanan milik user ini, dibaca langsung dari Xendit dan tidak disimpan di
-    database. {"card": null} kalau tidak ada, langganannya sudah dibatalkan, atau Xendit tidak bisa dihubungi."""
     sub = billing_store.get_subscription(session["user_id"])
     plan_id = sub.get("xendit_plan_id")
     if not plan_id or sub["plan"] == "free" or sub["cancel_at_period_end"]:
@@ -115,16 +104,12 @@ def billing_transactions():
 
 
 def _event_ref(event: dict) -> str:
-    """Kunci unik satu kejadian webhook: jenis event + id siklus. Jenisnya ikut supaya siklus yang gagal lalu berhasil
-    di percobaan ulang (id siklus sama) tetap tercatat dua baris."""
     ref = (event.get("data") or {}).get("id") or event.get("created") or datetime.now().isoformat()
     return f"{event.get('event')}:{ref}"
 
 
 @bp.post("/billing/webhook")
 def billing_webhook():
-    """Event siklus Xendit, diverifikasi dengan token statis dari dashboard. Nama field-nya perkiraan dari dokumen mereka,
-    event mentahnya dicetak supaya bisa dicek."""
     token = request.headers.get("x-callback-token") or ""
     expected = os.environ.get("XENDIT_WEBHOOK_TOKEN") or ""
     if not expected or not hmac.compare_digest(token.encode(), expected.encode()):
@@ -143,7 +128,6 @@ def billing_webhook():
             if user_id:
                 billing_store.record_activation(user_id, _event_ref(event), data.get("amount"))
             if old_plan_id:
-                # ganti paket: tagihan paket lama baru dihentikan setelah paket baru lunas
                 try:
                     deactivate_recurring_plan(old_plan_id)
                 except requests.RequestException as e:

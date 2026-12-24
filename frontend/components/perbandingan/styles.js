@@ -1,4 +1,3 @@
-// gaya halaman Perbandingan, dipakai bersama oleh halaman dan komponen di folder ini
 import { StyleSheet } from "react-native";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 

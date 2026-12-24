@@ -1,5 +1,3 @@
-"""/teams/*: buat team, undang, gabung, keluar, dan atur anggota."""
-
 from flask import Blueprint, jsonify, request, session
 
 from pipeline import auth_store, billing_store, mailer, team_store
@@ -18,7 +16,6 @@ def _is_owner(team_id: str, user_id: str) -> bool:
 @bp.get("/teams/me")
 @login_required
 def get_my_team():
-    """None kalau tidak punya team, selain itu {team, members}."""
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"]:
         return jsonify(None)
@@ -28,7 +25,6 @@ def get_my_team():
 @bp.post("/teams")
 @login_required
 def create_team():
-    """Buat team dengan pemanggil sebagai admin. Butuh paket Team dan belum punya team."""
     user = auth_store.get_user(session["user_id"])
     if user["team_id"]:
         return jsonify({"error": "Anda sudah tergabung dalam sebuah team"}), 400
@@ -56,7 +52,6 @@ def rename_my_team(team_id):
 @bp.post("/teams/invite")
 @login_required
 def invite_to_team():
-    """Hanya admin. Tautannya tetap dikembalikan walau email gagal terkirim."""
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"] or user["team_role"] != "admin":
         return jsonify({"error": "Hanya admin team yang bisa mengundang anggota"}), 403
@@ -75,8 +70,7 @@ def invite_to_team():
 @bp.get("/teams/invite/<token>")
 @login_required
 def preview_team_invite(token):
-    """Supaya halaman gabung bisa menampilkan nama team sebelum user bergabung."""
-    with system():  # yang membuka tautan belum anggota team, jadi team-nya belum terlihat olehnya
+    with system():
         invite = team_store.get_invite(token)
         if invite is None:
             return jsonify({"error": "Tautan undangan tidak valid atau sudah kedaluwarsa"}), 404
@@ -103,7 +97,6 @@ def leave_team():
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"]:
         return jsonify({"error": "Anda belum tergabung dalam team apa pun"}), 400
-    # paket Team anggota berasal dari pemilik, dan team harus selalu punya admin
     if _is_owner(user["team_id"], user["id"]) and len(team_store.list_members(user["team_id"])) > 1:
         return jsonify({"error": "Pemilik team tidak bisa keluar selagi masih ada anggota lain. Keluarkan anggota dulu."}), 400
     team_store.remove_member(session["user_id"])

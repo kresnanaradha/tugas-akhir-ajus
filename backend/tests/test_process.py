@@ -1,7 +1,3 @@
-"""process_recording tetap jalan kalau satu langkah gagal dan hanya mengirim email kalau ringkasan ada. Model, whisper, dan
-email dipalsukan.
-
-Jalankan: python -m tests.test_process   (dari backend/)"""
 from pipeline import process
 
 mails = []
@@ -26,31 +22,25 @@ r = run()
 assert r["transcript"] == "raw" and r["fixed_transcript"] == "fixed" and r["summary"] == ok_summary
 assert len(mails) == 1 and mails[0]["summary_excerpt"] == "Paragraf satu." and mails[0]["meeting_url"].endswith("/rapat/m1")
 
-# transkripsi gagal: tidak ada yang lain jalan
 r = run(transcribe=boom)
 assert r == {"transcript_error": "boom"} and not mails
 
-# perbaikan gagal: transkrip mentah yang diringkas
 seen = []
 r = run(fix=boom, summarize=lambda t, m: seen.append(t) or ok_summary)
 assert r["fix_transcript_error"] == "boom" and seen == ["raw"] and len(mails) == 1
 
-# ringkasan gagal: error dilaporkan, tanpa email
 r = run(summarize=boom)
 assert r["summary_error"] == "boom" and "summary" not in r and not mails
 
-# pemilik menolak email
 process.auth_store.get_user = lambda uid: {"email": "a@b.c", "email_notifications": False}
 run()
 assert not mails
 
-# satu email gagal tidak melempar error ke pipeline
 def flaky(**kw):
     raise RuntimeError("smtp")
 process.mailer.send_meeting_ready_email = flaky
-run()  # tidak melempar
+run()
 
-# pemilik rapat salinan: emailnya berkata lain (shared=True), yang menolak dilewati
 process.mailer.send_meeting_ready_email = lambda **kw: mails.append(kw)
 process.auth_store.get_user = lambda uid: {"email": f"{uid}@b.c", "email_notifications": True}
 mails.clear()

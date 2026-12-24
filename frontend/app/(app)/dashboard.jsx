@@ -19,10 +19,8 @@ function greetingWord() {
   return "malam";
 }
 
-// "I" dan "Ni" pada nama Bali adalah penanda, bukan nama panggilan
 const firstName = (name) => (name || "").split(" ").find((word) => !/^(i|ni)$/i.test(word)) || "";
 
-// href: null = belum tersambung ke halaman.
 const QUICK_ACTIONS = [
   { icon: "video", label: "Rapat Baru", note: "Bot join otomatis", href: "/rapat/baru" },
   { icon: "upload", label: "Upload", note: "Transkripsi file lama", href: "/rapat/upload" },
@@ -37,8 +35,6 @@ const todayLabel = new Intl.DateTimeFormat("id-ID", {
   year: "numeric",
 }).format(new Date());
 
-// Isi banner, dari ringkasan tersimpan rapat selesai terbaru (tanpa
-// panggilan AI tambahan): action item yang masih terbuka dulu, kalau tidak keputusan utamanya.
 function buildInsight(meeting, summary) {
   const open = (summary?.action_items || []).filter((a) => !a.done);
   const short = (t, n) => (t.length > n ? `${t.slice(0, n).trim()}...` : t);
@@ -69,7 +65,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const [insight, setInsight] = useState(null);
   const { user } = useAuth();
-  const [meetingsStatus, setMeetingsStatus] = useState("loading"); // loading | error | done
+  const [meetingsStatus, setMeetingsStatus] = useState("loading");
   const [meetings, setMeetings] = useState([]);
 
   useEffect(() => {

@@ -1,8 +1,3 @@
-"""join_worker.run_join_job memutuskan antara "antre untuk AI" dan "simpan tanpa diproses" dari
-sisa menit Free minggu ini. Semua di luar keputusan itu dipalsukan, jadi ini
-tidak menyentuh database, R2, Redis, dan tidak mengirim email.
-
-Jalankan: python -m tests.test_free_quota_flow   (dari backend/)"""
 from datetime import timedelta
 
 import app
@@ -35,24 +30,19 @@ def run(minutes, remaining):
     return calls
 
 
-# 20 menit muat di minggu yang baru: diproses.
 c = run(20, 60)
 assert c["updates"][-1]["status"] == "processing" and c["queued"] and not c["emails"]
 
-# 45 menit padahal sisa 40: disimpan utuh, tidak diantre, pemilik diberi email.
 c = run(45, 40)
 assert c["updates"][-1]["status"] == "limited" and not c["queued"] and len(c["emails"]) == 1
 
-# Tepat sebesar sisanya masih muat.
 c = run(40, 40)
 assert c["updates"][-1]["status"] == "processing" and c["queued"]
 
-# Paket tanpa batas (tanpa kuota mingguan): selalu diproses.
 c = run(500, None)
 assert c["updates"][-1]["status"] == "processing" and c["queued"]
 
 
-# POST /meetings/<id>/process: proses ulang rapat gagal, dengan kuota yang sama.
 def process(status, minutes, remaining, recording="k", url="https://zoom.us/j/1", this_week=True):
     queued = []
     created = common.week_start() + timedelta(hours=1 if this_week else -1)
@@ -69,16 +59,10 @@ def process(status, minutes, remaining, recording="k", url="https://zoom.us/j/1"
     return client.post("/meetings/m/process").status_code, bool(queued)
 
 
-# rapat gagal minggu ini (30 menit) sudah terhitung di "used": sisa 10 + 30 sendiri = 40, muat
 assert process("failed", 30, 10) == (200, True)
-# rapat gagal minggu lalu tidak terhitung minggu ini: 30 > sisa 10, ditolak
 assert process("failed", 30, 10, this_week=False) == (402, False)
-# upload (tanpa url) tidak terkena kuota mingguan
 assert process("failed", 30, 0, url=None) == (200, True)
-# gagal bergabung, tidak ada rekaman
 assert process("failed", 0, 60, recording=None) == (409, False)
-# rapat selesai tidak bisa diproses ulang lewat sini
 assert process("completed", 5, 60) == (409, False)
-# paket tanpa batas
 assert process("failed", 500, None) == (200, True)
 print("ok")

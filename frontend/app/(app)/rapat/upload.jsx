@@ -10,9 +10,7 @@ import { usePipelineRun } from "@/hooks/usePipelineRun";
 import { BackLink } from "@/components/BackLink";
 import { MeetingRow } from "@/components/MeetingRow";
 
-// Sama dengan UPLOAD_EXTENSIONS di backend/app.py.
 const ACCEPTED = ".mp3,.wav,.m4a,.mp4,.webm,.ogg";
-// Cloudflare (di depan API) menolak body di atas 100 MB (413), jadi dicek di sini dengan pesan yang jelas
 const MAX_UPLOAD_MB = 100;
 
 const FEATURES = [
@@ -39,13 +37,11 @@ export default function UploadRapatScreen() {
     uploadAudio(file, numSpeakers ? Number(numSpeakers) : null)
   );
 
-  // server hanya menyimpan file lalu mengantre ke transkriber: pemrosesan jalan di server walau halaman ditutup,
-  // dan halaman rapat menampilkan statusnya
   useEffect(() => {
     if (status === "done" && result?.meeting_id) router.replace(`/rapat/${result.meeting_id}`);
   }, [status, result]);
 
-  const [recent, setRecent] = useState(null); // null = memuat
+  const [recent, setRecent] = useState(null);
   useEffect(() => {
     listMeetings()
       .then((data) => setRecent(data.slice(0, 3).map((m) => ({ ...m, ...formatMeetingDate(m.created_at) }))))
@@ -81,7 +77,6 @@ export default function UploadRapatScreen() {
         ) : (
           <View style={styles.split}>
             <View style={styles.mainCol}>
-              {/* Elemen DOM mentah (bukan View RN) supaya event drag-and-drop sungguhan jalan - aplikasi ini hanya untuk web. */}
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -110,7 +105,6 @@ export default function UploadRapatScreen() {
                   onChange={(e) => handleFiles(e.target.files)}
                   style={{ display: "none" }}
                 />
-                {/* satu View supaya anak Text bertumpuk sebagai kolom (saudara dari div biasa dirender sebaris) */}
                 <View style={styles.dropInner}>
                   <View style={styles.dropIconWrap}>
                     <Feather name="upload" size={22} color={colors.goldDeep} />
@@ -194,7 +188,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
 
-  // stretch: kolom kiri dan kanan sama tinggi supaya dasar kartunya sejajar
   split: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md, alignItems: "stretch" },
   mainCol: { flex: 1.3, minWidth: 280, gap: spacing.sm },
   sideCol: { flex: 1, minWidth: 280, gap: spacing.md },

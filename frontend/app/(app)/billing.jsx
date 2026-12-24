@@ -53,7 +53,7 @@ const PLANS = [
 const STATUS_LABEL = {
   active: null, // tidak ada yang perlu ditambahkan - lencana paket sudah cukup
   pending: "Menunggu konfirmasi pembayaran...",
-  past_due: "Pembayaran terakhir gagal. Coba perbarui metode bayar Anda.",
+  past_due: "Pembayaran terakhir gagal. Tekan tombol paket di bawah untuk membayar lagi, bisa dengan kartu lain.",
   canceled: null,
 };
 
@@ -270,12 +270,21 @@ export default function BillingScreen() {
         )}
 
         {!!card && (
-          <View style={styles.noticeBox}>
-            <Feather name="credit-card" size={14} color={colors.inkFaint} />
-            <Text style={styles.noticeText}>
-              Tagihan bulanan dibayar dengan kartu <Text style={{ fontWeight: "700" }}>{card.network} •••• {card.last4}</Text>,
-              berlaku sampai {card.expiry_month}/{card.expiry_year}.
-            </Text>
+          <View style={styles.membersCard}>
+            <Text style={styles.historyTitle}>Kartu Tersimpan</Text>
+            <View style={styles.savedCardRow}>
+              <View style={styles.planIconWrap}>
+                <Feather name="credit-card" size={18} color={colors.goldDeep} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.savedCardNumber}>
+                  {card.network} •••• {card.last4}
+                </Text>
+                <Text style={styles.membersBody}>
+                  Berlaku sampai {card.expiry_month}/{card.expiry_year}. Dipakai untuk tagihan bulanan.
+                </Text>
+              </View>
+            </View>
           </View>
         )}
 
@@ -402,6 +411,8 @@ const styles = StyleSheet.create({
     ...shadow.card,
   },
   membersBody: { ...type.body, color: colors.inkFaint, lineHeight: 20 },
+  savedCardRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  savedCardNumber: { ...type.bodyMedium, fontWeight: "700", color: colors.ink },
   historyTitle: { ...type.h2, color: colors.ink, marginBottom: spacing.sm },
   historyRow: {
     flexDirection: "row",

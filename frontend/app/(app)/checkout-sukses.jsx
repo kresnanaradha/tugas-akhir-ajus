@@ -51,10 +51,17 @@ export default function CheckoutSuksesScreen() {
               <Feather name="check" size={28} color={colors.success} />
             </View>
             <Text style={styles.title}>Pembayaran Berhasil</Text>
-            <Text style={styles.body}>
-              Paket <Text style={styles.bold}>{PLAN_LABEL[subscription.plan] || subscription.plan}</Text> Anda sudah
-              aktif. Tagihan berikutnya otomatis lewat metode bayar yang barusan Anda hubungkan.
-            </Text>
+            {subscription.next_plan && subscription.next_plan !== subscription.plan ? (
+              <Text style={styles.body}>
+                Paket <Text style={styles.bold}>{PLAN_LABEL[subscription.next_plan]}</Text> mulai berlaku setelah masa
+                paket {PLAN_LABEL[subscription.plan]} habis. Belum ada tagihan hari ini.
+              </Text>
+            ) : (
+              <Text style={styles.body}>
+                Paket <Text style={styles.bold}>{PLAN_LABEL[subscription.plan] || subscription.plan}</Text> Anda sudah
+                aktif. Tagihan berikutnya otomatis lewat metode bayar yang barusan Anda hubungkan.
+              </Text>
+            )}
           </>
         ) : timedOut ? (
           <>

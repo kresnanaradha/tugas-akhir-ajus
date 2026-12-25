@@ -225,11 +225,13 @@ def replace_action_items(meeting_id):
 @bp.post("/meetings/<meeting_id>/knowledge-base")
 @login_required
 def meeting_knowledge_base(meeting_id):
-    _, error = common.load_meeting(meeting_id)
+    record, error = common.load_meeting(meeting_id)
     if error:
         return error
     enabled = bool((request.get_json(silent=True) or {}).get("enabled"))
     if enabled:
+        if record.get("user_id") != session["user_id"] and common.my_team_locked(session["user_id"]):
+            return jsonify({"error": common.TEAM_LOCKED_ERROR}), 402
         if not common.kb_allowed(session["user_id"]):
             return jsonify({"error": "Knowledge Base adalah fitur paket Pro/Team. Upgrade untuk memakainya."}), 402
         summary = artifacts.load_summary(meeting_id)
@@ -252,7 +254,9 @@ def knowledge_base_search():
         return jsonify({"error": "q is required"}), 400
 
     me = session["user_id"]
-    allowed = [m["id"] for m in meetings_store.list_meetings(me) if me in (m.get("kb_users") or [])]
+    locked = common.my_team_locked(me)
+    allowed = [m["id"] for m in meetings_store.list_meetings(me)
+               if me in (m.get("kb_users") or []) and (not locked or m.get("user_id") == me)]
     matches = knowledge_base.search(query, allowed)
     results = []
     for m in matches:
@@ -282,6 +286,8 @@ def share_meeting_with_team(meeting_id):
     if record.get("user_id") != session["user_id"]:
         return jsonify({"error": "Hanya pemilik rapat yang bisa membagikannya"}), 403
     enabled = bool((request.get_json(silent=True) or {}).get("enabled"))
+    if enabled and common.my_team_locked(session["user_id"]):
+        return jsonify({"error": common.TEAM_LOCKED_ERROR}), 402
     meetings_store.update_meeting(meeting_id, shared_with_team=enabled)
     return jsonify({"shared_with_team": enabled})
 

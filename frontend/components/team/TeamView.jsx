@@ -147,7 +147,7 @@ function MemberRow({ member, isAdmin, isSelf, onRemove, onRoleChange }) {
   );
 }
 
-export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
+export function TeamView({ team, members, isAdmin, myId, locked, onRefresh }) {
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState("");
@@ -179,7 +179,7 @@ export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
         <View style={[styles.panel, styles.mainCol]}>
           <View style={styles.panelHeader}>
             <TeamNameRow team={team} isAdmin={isAdmin} onRenamed={onRefresh} />
-            <Text style={styles.panelMeta}>{members.length} anggota</Text>
+            <Text style={styles.panelMeta}>{members.length} anggota{locked ? ", terkunci" : ""}</Text>
           </View>
           {members.map((m) => (
             <MemberRow
@@ -194,14 +194,16 @@ export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
         </View>
 
         <View style={styles.sideCol}>
-          {isAdmin && <InvitePanel />}
-          <View style={styles.sidePanel}>
-            <Text style={styles.panelTitle}>Berbagi Rapat</Text>
-            <Text style={styles.hint}>
-              Rapat tidak otomatis terlihat oleh team. Buka detail rapat Anda lalu klik "Bagikan ke Team" untuk
-              membagikannya.
-            </Text>
-          </View>
+          {isAdmin && !locked && <InvitePanel />}
+          {!locked && (
+            <View style={styles.sidePanel}>
+              <Text style={styles.panelTitle}>Berbagi Rapat</Text>
+              <Text style={styles.hint}>
+                Rapat tidak otomatis terlihat oleh team. Buka detail rapat Anda lalu klik "Bagikan ke Team" untuk
+                membagikannya.
+              </Text>
+            </View>
+          )}
           <View style={styles.sidePanel}>
             <Text style={styles.panelTitle}>Keluar dari Team</Text>
             <Text style={styles.hint}>Rapat Anda sendiri tetap aman, hanya akses ke rapat teammate yang hilang.</Text>

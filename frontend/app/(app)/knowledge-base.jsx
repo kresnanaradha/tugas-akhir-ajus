@@ -3,6 +3,7 @@ import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { LockScreen } from "@/components/LockScreen";
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getBillingStatus, listMeetings, searchKnowledgeBase, setKnowledgeBase } from "@/lib/api";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
@@ -130,18 +131,12 @@ export default function KnowledgeBaseScreen() {
   if (plan === "free") {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.content, { maxWidth: 560, alignItems: "center", paddingVertical: spacing.xxl }]}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.goldSoft || colors.surface, alignItems: "center", justifyContent: "center" }}>
-            <Feather name="lock" size={24} color={colors.goldDeep} />
-          </View>
-          <Text style={[styles.title, { textAlign: "center" }]}>Knowledge Base adalah fitur Pro</Text>
-          <Text style={[styles.heroSubtitle, { textAlign: "center" }]}>
-            Cari keputusan, topik, dan action item dari semua rapat lama dengan bahasa biasa, lengkap dengan sumber rapatnya. Upgrade ke Pro (Rp99rb / bulan) untuk membukanya, plus rapat dan durasi rekaman tanpa batas.
-          </Text>
-          <Pressable style={styles.searchButton} onPress={() => router.push("/billing")}>
-            <Text style={styles.searchButtonLabel}>Upgrade ke Pro</Text>
-          </Pressable>
-        </View>
+        <LockScreen
+          title="Knowledge Base adalah fitur Pro"
+          body="Cari keputusan, topik, dan action item dari semua rapat lama dengan bahasa biasa, lengkap dengan sumber rapatnya. Upgrade ke Pro (Rp99rb / bulan) untuk membukanya, plus rapat dan durasi rekaman tanpa batas."
+          label="Upgrade ke Pro"
+          onPress={() => router.push("/billing")}
+        />
       </ScrollView>
     );
   }

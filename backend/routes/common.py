@@ -6,7 +6,7 @@ from functools import wraps
 
 from flask import Response, jsonify, session
 
-from pipeline import auth_store, billing_store, join_queue, meetings_store
+from pipeline import auth_store, billing_store, join_queue, meetings_store, team_store
 
 
 def too_many_attempts(key: str, limit: int) -> bool:
@@ -135,6 +135,19 @@ def weekly_quota(user_id: str) -> dict | None:
         "remaining": round(max(limit - used, 0), 1),
         "resets_at": (start + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S"),
     }
+
+
+def team_locked(team_id: str) -> bool:
+    owner = (team_store.get_team(team_id) or {}).get("owner_id")
+    return bool(owner) and billing_store.get_subscription(owner)["plan"] != "team"
+
+
+TEAM_LOCKED_ERROR = "Team terkunci karena pemiliknya tidak lagi berlangganan paket Team"
+
+
+def my_team_locked(user_id: str) -> bool:
+    team_id = (auth_store.get_user(user_id) or {}).get("team_id")
+    return bool(team_id) and team_locked(team_id)
 
 
 def kb_allowed(user_id: str) -> bool:

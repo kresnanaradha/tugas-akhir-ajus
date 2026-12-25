@@ -19,7 +19,8 @@ def get_my_team():
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"]:
         return jsonify(None)
-    return jsonify({"team": team_store.get_team(user["team_id"]), "members": team_store.list_members(user["team_id"])})
+    return jsonify({"team": team_store.get_team(user["team_id"]), "members": team_store.list_members(user["team_id"]),
+                    "locked": common.team_locked(user["team_id"])})
 
 
 @bp.post("/teams")
@@ -55,6 +56,8 @@ def invite_to_team():
     user = auth_store.get_user(session["user_id"])
     if not user["team_id"] or user["team_role"] != "admin":
         return jsonify({"error": "Hanya admin team yang bisa mengundang anggota"}), 403
+    if common.team_locked(user["team_id"]):
+        return jsonify({"error": common.TEAM_LOCKED_ERROR}), 402
     email = ((request.get_json(silent=True) or {}).get("email") or "").strip() or None
     invite = team_store.create_invite(user["team_id"], user["id"], email=email)
     invite_url = f"{common.LOCAL_FRONTEND_URL}/team/gabung/{invite['token']}"
@@ -85,6 +88,10 @@ def join_team():
     if user["team_id"]:
         return jsonify({"error": "Anda sudah tergabung dalam sebuah team. Keluar dulu untuk gabung team lain."}), 400
     token = (request.get_json(silent=True) or {}).get("token")
+    with system():
+        invite = team_store.get_invite(token)
+        if invite and common.team_locked(invite["team_id"]):
+            return jsonify({"error": common.TEAM_LOCKED_ERROR}), 402
     team = team_store.accept_invite(token, session["user_id"])
     if team is None:
         return jsonify({"error": "Tautan undangan tidak valid atau sudah kedaluwarsa"}), 404

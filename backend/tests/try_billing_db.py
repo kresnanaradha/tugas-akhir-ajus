@@ -16,7 +16,7 @@ from pipeline.db import execute
 from routes import billing
 
 auth_store.is_active = lambda uid: True
-auth_store.get_user = lambda uid: {"email": "uji@contoh.com"}
+auth_store.get_user = lambda uid: {"email": "uji@contoh.com", "name": "uji"}
 server.common.weekly_quota = lambda uid: None
 
 deactivated, sessions, xendit_down = [], [], [False]
@@ -103,5 +103,41 @@ overdue(6)
 assert (status()["plan"], status()["status"]) == ("team", "past_due")
 overdue(8)
 assert (status()["plan"], status()["status"]) == ("free", "past_due")
+
+execute(
+    "UPDATE subscriptions SET plan = 'team', status = 'active', xendit_plan_id = 'lama', current_period_end = %s WHERE id = %s",
+    (datetime.now() + timedelta(days=10), UID),
+)
+end = status()["current_period_end"]
+c.post("/billing/checkout", json={"plan": "pro"})
+n = len(sessions)
+pay(f"sess{n}")
+pay(f"sess{n}")
+s = status()
+assert (s["plan"], s["next_plan"], s["current_period_end"], s["xendit_plan_id"]) == ("team", "pro", end, f"plan{n}")
+assert deactivated[-1] == "lama"
+execute("UPDATE subscriptions SET current_period_end = %s WHERE id = %s", (datetime.now() - timedelta(hours=1), UID))
+assert status()["plan"] == "pro"
+server.app.test_client().post(
+    "/billing/webhook",
+    json={"event": "recurring.cycle.succeeded", "data": {"recurring_plan_id": f"plan{n}", "id": "c1"}},
+    headers={"x-callback-token": "tok"},
+)
+s = status()
+assert (s["plan"], s["next_plan"]) == ("pro", None) and billing_store.list_transactions(UID)[0]["plan"] == "pro"
+
+def cycle_failed(ref):
+    server.app.test_client().post("/billing/webhook", headers={"x-callback-token": "tok"},
+                                  json={"event": "recurring.cycle.failed", "data": {"recurring_plan_id": f"plan{n}", "id": ref}})
+
+
+mails = []
+billing.mailer.send_payment_failed_email = lambda to, *a: mails.append(to)
+execute("UPDATE subscriptions SET status = 'active', current_period_end = %s WHERE id = %s", (datetime.now() - timedelta(days=15), UID))
+assert status()["plan"] == "free" and "pro" not in billing_store.count_active_by_plan()
+cycle_failed("f1")
+cycle_failed("f2")
+assert status()["status"] == "past_due" and mails == ["uji@contoh.com"]
+assert [t["status"] for t in billing_store.list_transactions(UID)][:2] == ["failed", "failed"]
 
 print("try_billing_db: ok")

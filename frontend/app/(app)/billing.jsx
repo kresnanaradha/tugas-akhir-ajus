@@ -44,6 +44,7 @@ export default function BillingScreen() {
   const [pendingPlan, setPendingPlan] = useState(null);
   const [actionError, setActionError] = useState("");
   const [confirmDowngradeOpen, setConfirmDowngradeOpen] = useState(false);
+  const [confirmProOpen, setConfirmProOpen] = useState(false);
   const [sdkKey, setSdkKey] = useState(null);
   const router = useRouter();
   const sempit = useWindowDimensions().width < 1100;
@@ -100,16 +101,13 @@ export default function BillingScreen() {
   }
 
   const inherited = !!subscription?.inherited_from_team;
-  const currentPlan = inherited ? subscription.plan : subscription?.status === "active" ? subscription.plan : "free";
+  const overdue = subscription?.status === "past_due" && subscription.plan !== "free";
+  const currentPlan = inherited || overdue || subscription?.status === "active" ? subscription.plan : "free";
   const hasPending = subscription?.status === "pending" || !!subscription?.pending_plan;
   const statusNote = subscription ? STATUS_LABEL[subscription.status] || (hasPending ? STATUS_LABEL.pending : null) : null;
   const scheduledCancel = subscription?.status === "active" && subscription?.cancel_at_period_end;
-  const periodEndLabel =
-    scheduledCancel && subscription.current_period_end
-      ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(
-          new Date(subscription.current_period_end)
-        )
-      : null;
+  const periodEndLabel = subscription?.current_period_end ? tanggal(subscription.current_period_end) : null;
+  const next = !scheduledCancel && subscription?.next_plan !== currentPlan ? subscription?.next_plan : null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
@@ -155,10 +153,31 @@ export default function BillingScreen() {
           </View>
         )}
 
+        {!!next && (
+          <View style={styles.noticeBox}>
+            <Feather name="calendar" size={14} color={colors.inkFaint} />
+            <Text style={styles.noticeText}>
+              Paket Team tetap berjalan sampai <Text style={{ fontWeight: "700" }}>{periodEndLabel}</Text>, setelah itu
+              pindah ke Pro dan team terkunci. Tagihan Pro baru dimulai pada tanggal tersebut.
+            </Text>
+          </View>
+        )}
+
         <View style={[styles.planRow, sempit && { flexDirection: "column" }]}>
           {PLANS.map((plan, n) => {
             const isCurrent = plan.key === currentPlan;
             const isLoadingThis = pendingPlan === plan.key;
+            const toPro = plan.key === "pro" && currentPlan === "team" && !overdue;
+            const stay = plan.key === "team" && !!next;
+            const locked = (isCurrent && !stay && !overdue) || (toPro && (inherited || !!next));
+            const label =
+              toPro && inherited ? "Sudah termasuk di Team"
+              : toPro && next ? `Mulai ${periodEndLabel}`
+              : toPro || (plan.key === "pro" && currentPlan === "team") ? "Pindah ke Pro"
+              : stay ? "Tetap di Team"
+              : isCurrent && overdue ? "Bayar Lagi"
+              : isCurrent ? "Paket Saat Ini"
+              : `Upgrade ke ${plan.name}`;
             return (
               <View key={plan.key} style={[styles.planCard, !sempit && { flex: 1 }, plan.highlighted && styles.planCardHighlighted]}>
                 <View style={styles.planTop}>
@@ -201,14 +220,14 @@ export default function BillingScreen() {
                 {plan.key === "free" ? (
                   <>
                   <Pressable
-                    style={[styles.planButton, (isCurrent || scheduledCancel || inherited) && styles.planButtonCurrent]}
-                    disabled={isCurrent || scheduledCancel || inherited || pendingPlan === "cancel"}
+                    style={[styles.planButton, (isCurrent || scheduledCancel || inherited || overdue) && styles.planButtonCurrent]}
+                    disabled={isCurrent || scheduledCancel || inherited || overdue || pendingPlan === "cancel"}
                     onPress={() => setConfirmDowngradeOpen(true)}
                   >
                     {pendingPlan === "cancel" ? (
                       <ActivityIndicator size="small" color={colors.inkFaint} />
                     ) : (
-                      <Text style={[styles.planButtonLabel, (isCurrent || scheduledCancel || inherited) && styles.planButtonLabelCurrent]}>
+                      <Text style={[styles.planButtonLabel, (isCurrent || scheduledCancel || inherited || overdue) && styles.planButtonLabelCurrent]}>
                         {isCurrent ? "Paket Saat Ini" : scheduledCancel ? "Dijadwalkan Turun" : inherited ? "Keluar dari team untuk dapat menurunkan paket" : "Turunkan ke Free"}
                       </Text>
                     )}
@@ -219,10 +238,10 @@ export default function BillingScreen() {
                     style={[
                       styles.planButton,
                       plan.highlighted && styles.planButtonHighlighted,
-                      isCurrent && styles.planButtonCurrent,
+                      locked && styles.planButtonCurrent,
                     ]}
-                    disabled={isCurrent || !!pendingPlan || !!sdkKey}
-                    onPress={() => handleUpgrade(plan.key)}
+                    disabled={locked || !!pendingPlan || !!sdkKey}
+                    onPress={() => (toPro ? setConfirmProOpen(true) : handleUpgrade(plan.key))}
                   >
                     {isLoadingThis ? (
                       <ActivityIndicator size="small" color={colors.ink} />
@@ -231,10 +250,10 @@ export default function BillingScreen() {
                         style={[
                           styles.planButtonLabel,
                           plan.highlighted && styles.planButtonLabelHighlighted,
-                          isCurrent && styles.planButtonLabelCurrent,
+                          locked && styles.planButtonLabelCurrent,
                         ]}
                       >
-                        {isCurrent ? "Paket Saat Ini" : `Upgrade ke ${plan.name}`}
+                        {label}
                       </Text>
                     )}
                   </Pressable>
@@ -293,6 +312,17 @@ export default function BillingScreen() {
         confirmLabel="Ya, Turunkan"
         onCancel={() => setConfirmDowngradeOpen(false)}
         onConfirm={handleCancel}
+      />
+      <ConfirmModal
+        visible={confirmProOpen}
+        title="Pindah ke Pro?"
+        body={`Paket Team tetap berjalan sampai ${periodEndLabel}. Setelah itu paket Anda jadi Pro, team terkunci, dan anggota turun ke Free. Hari ini tidak ada tagihan, tetapi Anda diminta mengisi kartu.`}
+        confirmLabel="Ya, Pindah"
+        onCancel={() => setConfirmProOpen(false)}
+        onConfirm={() => {
+          setConfirmProOpen(false);
+          handleUpgrade("pro");
+        }}
       />
     </ScrollView>
   );

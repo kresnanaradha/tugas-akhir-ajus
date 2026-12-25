@@ -148,6 +148,24 @@ def send_password_reset_email(to_email: str, name: str, reset_url: str) -> None:
     _send(config, to_email, "Atur ulang password Notulis", text, _layout(content))
 
 
+def send_payment_failed_email(to_email: str, name: str, plan: str, billing_url: str) -> None:
+    config = _config()
+    if config is None:
+        return
+
+    paket = plan.capitalize()
+    pesan = f"Pembayaran paket {paket} Anda gagal. Kalau belum dibayar, paket turun ke Free 7 hari setelah masa berlakunya habis."
+    if plan == "team":
+        pesan += " Team Anda juga akan terkunci."
+    text = f"Halo {name},\n\n{pesan}\nBayar lagi lewat halaman Billing: {billing_url}\n\n-- Notulis"
+    content = "\n".join([
+        _heading("Pembayaran Gagal"),
+        _paragraph(f"Halo {html.escape(name)}, {pesan}"),
+        _button(billing_url, "Bayar Lagi"),
+    ])
+    _send(config, to_email, "Pembayaran Notulis gagal", text, _layout(content))
+
+
 def send_google_session_expired_email(to_email: str, worker_id: str) -> None:
     config = _config()
     if config is None:

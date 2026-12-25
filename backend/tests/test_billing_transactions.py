@@ -2,11 +2,13 @@ import os
 from datetime import datetime
 
 import app as server
-from pipeline import auth_store, billing_store
+from pipeline import auth_store, billing_store, mailer
 from routes import billing
 
 os.environ["XENDIT_WEBHOOK_TOKEN"] = "tok"
 auth_store.is_active = lambda uid: True
+auth_store.get_user = lambda uid: {"email": "uji@uji.test", "name": "Uji"}
+mailer.send_payment_failed_email = lambda *a: None
 
 SUBS = {"plan_a": {"id": "alice", "plan": "pro"}, "plan_b": {"id": "bob", "plan": "team"}}
 rows = []
@@ -77,7 +79,7 @@ def fake_activate(sql, params=()):
 
 
 def fake_fetch_value(sql, params=()):
-    if "SELECT plan FROM subscriptions WHERE id" in sql:
+    if "FROM subscriptions WHERE id" in sql:
         return next((v["plan"] for v in SUBS.values() if v["id"] == params[0]), None)
 
 

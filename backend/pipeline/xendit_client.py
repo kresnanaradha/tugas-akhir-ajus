@@ -10,10 +10,12 @@ def _auth():
     return (os.environ["XENDIT_SECRET_KEY"], "")
 
 
-def create_subscription_session(reference_id: str, plan_amount: int, email: str, origin: str) -> dict:
+def create_subscription_session(reference_id: str, plan_amount: int, email: str, origin: str, start: datetime | None = None) -> dict:
     now = datetime.now(timezone.utc)
     expires_at = (now + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     anchor = now + timedelta(days=2)
+    if start:
+        anchor = max(anchor, start.astimezone(timezone.utc))
     if anchor.day > 28:
         anchor = (anchor.replace(day=1) + timedelta(days=32)).replace(day=1)
     anchor_date = anchor.strftime("%Y-%m-%dT%H:%M:%SZ")

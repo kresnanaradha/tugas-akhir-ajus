@@ -177,7 +177,7 @@ export default function MeetingDetailScreen() {
     setSharingTeam(true);
     shareMeetingWithTeam(id, enabled)
       .then(() => setMeeting((m) => ({ ...m, shared_with_team: enabled })))
-      .catch(() => {})
+      .catch((e) => window.alert(e.message || "Gagal membagikan rapat"))
       .finally(() => setSharingTeam(false));
   }
 

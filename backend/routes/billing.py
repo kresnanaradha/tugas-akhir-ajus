@@ -6,7 +6,7 @@ from datetime import datetime
 import requests
 from flask import Blueprint, jsonify, request, session
 
-from pipeline import auth_store, billing_store
+from pipeline import auth_store, billing_store, mailer
 from pipeline.xendit_client import create_subscription_session, deactivate_recurring_plan, get_saved_card
 
 from . import common
@@ -44,6 +44,7 @@ def billing_checkout():
             plan_amount=billing_store.PLAN_PRICES[plan],
             email=auth_store.get_user(user_id)["email"],
             origin=common.LOCAL_FRONTEND_URL,
+            start=billing_store.paid_team_until(user_id),
         )
     except requests.RequestException as e:
         print(f"[billing] checkout Xendit gagal: {getattr(e.response, 'text', e)}")
@@ -108,6 +109,14 @@ def _event_ref(event: dict) -> str:
     return f"{event.get('event')}:{ref}"
 
 
+def _email_payment_failed(account: dict):
+    try:
+        user = auth_store.get_user(account["id"])
+        mailer.send_payment_failed_email(user["email"], user["name"], account["plan"], f"{common.LOCAL_FRONTEND_URL}/billing")
+    except Exception as e:
+        print(f"[billing] email gagal bayar tidak terkirim: {e}")
+
+
 @bp.post("/billing/webhook")
 def billing_webhook():
     token = request.headers.get("x-callback-token") or ""
@@ -140,7 +149,9 @@ def billing_webhook():
     elif event_type == "recurring.cycle.failed":
         plan_id = data.get("recurring_plan_id") or data.get("plan_id")
         if plan_id:
-            billing_store.mark_past_due(plan_id)
+            account = billing_store.mark_past_due(plan_id)
             billing_store.record_transaction(plan_id, "failed", _event_ref(event), data.get("amount"))
+            if account:
+                _email_payment_failed(account)
 
     return jsonify({"received": True})

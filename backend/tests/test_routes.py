@@ -1,6 +1,6 @@
 import app as server
 from routes import auth
-from pipeline import admin_stats, artifacts, auth_store, join_queue, knowledge_base, meetings_store, storage
+from pipeline import admin_stats, artifacts, auth_store, billing_store, join_queue, knowledge_base, meetings_store, storage, team_store
 from routes import common
 
 RECORD = {"id": "m1", "user_id": "owner", "recording": "m1/recording.webm", "status": "completed", "title": "T", "shared_with_team": True}
@@ -14,6 +14,8 @@ def client_as(user_id, role="user"):
 
 
 auth_store.is_active = lambda uid: True
+team_store.get_team = lambda team_id: None
+billing_store.get_subscription = lambda uid: {"plan": "free", "status": "active", "cancel_at_period_end": False}
 meetings_store.get_meeting = lambda mid: dict(RECORD) if mid == "m1" else None
 auth_store.get_user = lambda uid: {"team_id": "t1" if uid in ("owner", "viewer") else None, "name": uid}
 artifacts.load_summary = lambda mid: {"action_items": []}

@@ -17,10 +17,15 @@ bp = Blueprint("meetings", __name__)
 _R2_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="r2")
 
 
+def _for_me(record):
+    record["in_kb"] = session["user_id"] in (record.pop("kb_users", None) or [])
+    return record
+
+
 @bp.get("/meetings")
 @login_required
 def meetings():
-    return jsonify(meetings_store.list_meetings(session["user_id"]))
+    return jsonify([_for_me(m) for m in meetings_store.list_meetings(session["user_id"])])
 
 
 @bp.get("/meetings/<meeting_id>")
@@ -48,7 +53,7 @@ def meeting_detail(meeting_id):
             record["file_extension"] = os.path.splitext(record["recording"])[1].lstrip(".")
 
     record["can_edit"] = common.can_edit_meeting(record)
-    return jsonify(record)
+    return jsonify(_for_me(record))
 
 
 @bp.get("/meetings/<meeting_id>/export")
@@ -220,7 +225,7 @@ def replace_action_items(meeting_id):
 @bp.post("/meetings/<meeting_id>/knowledge-base")
 @login_required
 def meeting_knowledge_base(meeting_id):
-    _, error = common.load_meeting(meeting_id, edit=True)
+    _, error = common.load_meeting(meeting_id)
     if error:
         return error
     enabled = bool((request.get_json(silent=True) or {}).get("enabled"))
@@ -231,9 +236,8 @@ def meeting_knowledge_base(meeting_id):
         if summary is None:
             return jsonify({"error": "No summary for this meeting yet"}), 404
         knowledge_base.index_meeting(meeting_id, summary)
-    else:
+    if not meetings_store.set_kb(meeting_id, session["user_id"], enabled):
         knowledge_base.remove_meeting(meeting_id)
-    meetings_store.update_meeting(meeting_id, in_kb=enabled)
     return jsonify({"in_kb": enabled})
 
 
@@ -247,7 +251,8 @@ def knowledge_base_search():
     if not query:
         return jsonify({"error": "q is required"}), 400
 
-    allowed = [m["id"] for m in meetings_store.list_meetings(session["user_id"]) if m.get("in_kb")]
+    me = session["user_id"]
+    allowed = [m["id"] for m in meetings_store.list_meetings(me) if me in (m.get("kb_users") or [])]
     matches = knowledge_base.search(query, allowed)
     results = []
     for m in matches:

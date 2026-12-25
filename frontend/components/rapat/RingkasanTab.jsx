@@ -160,18 +160,16 @@ export function RingkasanTab({ id, meeting, setMeeting, canEdit }) {
               <Feather name="file-text" size={16} color={colors.goldDeep} />
             </View>
             <Text style={[styles.summaryCardLabel, { flex: 1 }]}>Ringkasan</Text>
-            {canEdit && (
-              <Pressable
-                style={[styles.kbButton, meeting.in_kb && styles.kbButtonOn]}
-                onPress={handleToggleKb}
-                disabled={kbSaving}
-              >
-                <Feather name={meeting.in_kb ? "check" : "plus"} size={13} color={colors.ink} />
-                <Text style={styles.kbButtonLabel}>
-                  {kbSaving ? "Menyimpan..." : meeting.in_kb ? "Ada di Knowledge Base" : "Simpan ke Knowledge Base"}
-                </Text>
-              </Pressable>
-            )}
+            <Pressable
+              style={[styles.kbButton, meeting.in_kb && styles.kbButtonOn]}
+              onPress={handleToggleKb}
+              disabled={kbSaving}
+            >
+              <Feather name={meeting.in_kb ? "check" : "plus"} size={13} color={colors.ink} />
+              <Text style={styles.kbButtonLabel}>
+                {kbSaving ? "Menyimpan..." : meeting.in_kb ? "Ada di Knowledge Base" : "Simpan ke Knowledge Base"}
+              </Text>
+            </Pressable>
           </View>
           {!!kbError && <Text style={[styles.errorText, { marginBottom: spacing.sm }]}>{kbError}</Text>}
           {meeting.summary.short_summary ? (

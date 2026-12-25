@@ -82,7 +82,7 @@ function TeamNameRow({ team, isAdmin, onRenamed }) {
     try {
       onRenamed(await renameTeam(team.id, name.trim()));
     } catch (e) {
-      window.alert(e.message);
+      window.alert(e.message || "Gagal mengubah nama team");
     } finally {
       setSaving(false);
       setEditing(false);
@@ -162,6 +162,7 @@ export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
     } catch (e) {
       setLeaveError(e.message || "Gagal keluar dari team");
       setLeaving(false);
+      setConfirmLeaveOpen(false);
     }
   }
 
@@ -186,8 +187,8 @@ export function TeamView({ team, members, isAdmin, myId, onRefresh }) {
               member={m}
               isAdmin={isAdmin}
               isSelf={m.id === myId}
-              onRemove={(id) => window.confirm(`Keluarkan ${m.name} dari team?`) && removeTeamMember(id).then(onRefresh, (e) => window.alert(e.message))}
-              onRoleChange={(id, role) => updateTeamMemberRole(id, role).then(onRefresh, (e) => window.alert(e.message))}
+              onRemove={(id) => window.confirm(`Keluarkan ${m.name} dari team?`) && removeTeamMember(id).then(onRefresh, (e) => window.alert(e.message || "Gagal mengeluarkan anggota"))}
+              onRoleChange={(id, role) => updateTeamMemberRole(id, role).then(onRefresh, (e) => window.alert(e.message || "Gagal mengubah peran anggota"))}
             />
           ))}
         </View>

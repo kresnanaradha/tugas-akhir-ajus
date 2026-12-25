@@ -7,6 +7,8 @@ async function api(path, method = "GET", body) {
     credentials: "include",
     headers: isJson ? { "Content-Type": "application/json" } : undefined,
     body: isJson ? JSON.stringify(body) : body,
+  }).catch(() => {
+    throw new Error("");
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

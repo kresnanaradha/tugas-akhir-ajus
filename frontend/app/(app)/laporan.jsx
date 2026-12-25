@@ -238,7 +238,7 @@ export default function LaporanScreen() {
                 <View style={[styles.chartCard, { flex: 1 }]}>
                   <Text style={styles.chartTitle}>Belum Selesai ({actions.open})</Text>
                   <ScrollView style={{ maxHeight: 360 }} contentContainerStyle={{ gap: 2 }}>
-                    {actions.open_items.length === 0 && <Text style={styles.stateText}>Semua action item sudah selesai.</Text>}
+                    {actions.open_items.length === 0 && <Text style={styles.stateText}>{actions.total ? "Semua action item sudah selesai." : "Belum ada action item."}</Text>}
                     {actions.open_items.map((it, i) => (
                       <View key={i} style={styles.openRow}>
                         <Pressable onPress={() => markDone(it)} hitSlop={8}>

@@ -37,10 +37,19 @@ assert detail["transcript"] == "t" and detail["file_extension"] == "webm" and de
 assert detail["can_edit"] is True and client_as("viewer").get("/meetings/m1").get_json()["can_edit"] is False
 
 url = "/meetings/m1/knowledge-base"
+meetings_store.set_kb = lambda mid, uid, enabled: enabled
 assert client_as("owner").post(url, json={"enabled": False}).status_code == 200
 assert client_as("boss", "super_admin").post(url, json={"enabled": False}).status_code == 200
-assert client_as("viewer").post(url, json={"enabled": False}).status_code == 403
+assert client_as("viewer").post(url, json={"enabled": False}).status_code == 200
 assert client_as("stranger").post(url, json={"enabled": False}).status_code == 404
+
+seen = []
+common.kb_allowed = lambda uid: True
+meetings_store.list_meetings = lambda uid: [{"id": "mine", "kb_users": [uid]}, {"id": "shared", "kb_users": ["other", uid]}, {"id": "theirs", "kb_users": ["other"]}]
+knowledge_base.search = lambda q, ids: seen.append(ids) or []
+assert client_as("owner").get("/knowledge-base/search?q=x").status_code == 200
+assert seen == [["mine", "shared"]]
+assert [m["in_kb"] for m in client_as("owner").get("/meetings").get_json()] == [True, True, False]
 
 admin_stats.get_stats = lambda: {"ok": 1}
 assert client_as("owner").get("/admin/stats").status_code == 403

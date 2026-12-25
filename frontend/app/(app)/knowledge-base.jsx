@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 
 import { colors, radius, shadow, spacing, type } from "@/constants/theme";
 import { getBillingStatus, listMeetings, searchKnowledgeBase, setKnowledgeBase } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 import { formatMeetingDate, PLATFORM_LABEL } from "@/lib/format";
 
 const KIND_LABEL = {
@@ -61,18 +60,15 @@ function KbMeetingRow({ meeting, onRemove }) {
           </Text>
         </Pressable>
       </Link>
-      {onRemove && (
-        <Pressable style={styles.kbRemove} onPress={() => onRemove(meeting.id)} hitSlop={6}>
-          <Feather name="x" size={13} color={colors.inkSoft} />
-          <Text style={styles.kbRemoveLabel}>Keluarkan</Text>
-        </Pressable>
-      )}
+      <Pressable style={styles.kbRemove} onPress={() => onRemove(meeting.id)} hitSlop={6}>
+        <Feather name="x" size={13} color={colors.inkSoft} />
+        <Text style={styles.kbRemoveLabel}>Keluarkan</Text>
+      </Pressable>
     </View>
   );
 }
 
 export default function KnowledgeBaseScreen() {
-  const { user } = useAuth();
   const [kbMeetings, setKbMeetings] = useState(null);
   const [plan, setPlan] = useState(null);
   useEffect(() => {
@@ -161,7 +157,7 @@ export default function KnowledgeBaseScreen() {
         {kbMeetings && kbMeetings.length > 0 && (
           <View style={styles.results}>
             {kbMeetings.map((m) => (
-              <KbMeetingRow key={m.id} meeting={m} onRemove={m.user_id === user?.id ? removeFromKb : null} />
+              <KbMeetingRow key={m.id} meeting={m} onRemove={removeFromKb} />
             ))}
           </View>
         )}

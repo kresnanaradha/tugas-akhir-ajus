@@ -225,7 +225,7 @@ export function EditorTab({ meeting, editor, videoRef, currentTime, setCurrentTi
           ) : (
             <View style={styles.editorRawBox}>
               <Text style={styles.errorText}>
-                {meeting.transcript_error ? `Transkrip gagal: ${meeting.transcript_error}.` : "Tidak ada percakapan yang terdeteksi dalam rekaman ini."}
+                {meeting.status === "failed" ? "Transkrip gagal dibuat." : "Tidak ada percakapan yang terdeteksi dalam rekaman ini."}
               </Text>
             </View>
           )}

@@ -45,9 +45,9 @@ def billing_checkout():
             email=auth_store.get_user(user_id)["email"],
             origin=common.LOCAL_FRONTEND_URL,
         )
-    except requests.HTTPError as e:
-        print(f"[billing] checkout Xendit {e.response.status_code}: {e.response.text}")
-        return jsonify({"error": f"Xendit error: {e.response.text}"}), 424
+    except requests.RequestException as e:
+        print(f"[billing] checkout Xendit gagal: {getattr(e.response, 'text', e)}")
+        return jsonify({"error": "Gagal memulai checkout"}), 424
 
     billing_store.start_checkout(
         plan, checkout_session["payment_session_id"], account_id=user_id, plan_id=checkout_session.get("recurring_plan_id")

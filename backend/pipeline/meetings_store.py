@@ -28,6 +28,8 @@ ALTER TABLE meetings ADD COLUMN IF NOT EXISTS shared_with_team BOOLEAN DEFAULT F
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS source_meeting_id TEXT;
 -- saat rekaman berakhir, untuk menentukan berapa lama tautan itu masih dianggap rapat yang sama
 ALTER TABLE meetings ADD COLUMN IF NOT EXISTS ended_at TIMESTAMP;
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS kb_users TEXT[] NOT NULL DEFAULT '{}';
+UPDATE meetings SET kb_users = ARRAY[user_id] WHERE in_kb AND kb_users = '{}' AND user_id IS NOT NULL;
 """
 register_schema(_TABLE_SQL)
 
@@ -117,6 +119,17 @@ def update_meeting(meeting_id: str, **fields) -> None:
         set_clause = ", ".join(f"{col} = %s" for col in fields)
         execute(f"UPDATE meetings SET {set_clause} WHERE id = %s", (*fields.values(), meeting_id))
         _mirror_to_followers(meeting_id, fields)
+
+
+def set_kb(meeting_id: str, user_id: str, enabled: bool) -> bool:
+    users, args = "array_remove(kb_users, %s)", [user_id]
+    if enabled:
+        users, args = f"array_append({users}, %s)", [user_id, user_id]
+    with system():
+        return bool(fetch_value(
+            f"UPDATE meetings SET kb_users = {users}, in_kb = cardinality({users}) > 0 WHERE id = %s RETURNING in_kb",
+            (*args, *args, meeting_id),
+        ))
 
 
 def delete_meeting(meeting_id: str) -> None:
